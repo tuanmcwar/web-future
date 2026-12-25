@@ -1,0 +1,31 @@
+@container (max-width:480px) {
+  :where(.detail-drawer) > main .analysis:has(.ratio-list) table {
+    table-layout: fixed;
+    white-space: normal;
+  }
+  :where(.detail-drawer) > main .analysis:has(.ratio-list) :is(th, td) {
+    padding: 8px 3px;
+    font-size: 12px;
+  }
+  :where(.detail-drawer)
+    > main
+    .analysis:has(.ratio-list)
+    td:not(:first-child) {
+    font-size: 0;
+  }
+  :where(.detail-drawer)
+    > main
+    .analysis:has(.ratio-list)
+    td:not(:first-child)
+    span {
+    display: block;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  :where(.detail-drawer)
+    > main
+    .analysis:has(.ratio-list)
+    td:not(:first-child):not(:has(span)) {
+    font-size: 12px;
+  }
+}

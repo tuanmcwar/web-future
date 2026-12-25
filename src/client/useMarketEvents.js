@@ -1,0 +1,57 @@
+import { useState, useRef, useEffect } from "react";
+export function useMarketEvents(setNodes) {
+  const delta = useRef(0);
+  const [now, setNow] = useState(Date.now());
+  const [ticks, setTicks] = useState({}),
+    [rev, setRev] = useState({}),
+    [online, setOnline] = useState(false);
+  useEffect(() => {
+    const es = new EventSource("/events");
+    es.addEventListener("expired", () => {
+      es.close();
+      window.dispatchEvent(new Event("session-ended"));
+    });
+    es.onerror = () => setOnline(false);
+    es.onmessage = (e) => {
+      const a = JSON.parse(e.data);
+      if (a.notices)
+        window.dispatchEvent(
+          new CustomEvent("notices", {
+            detail: a.notices.map((i) => ({ ...i, display: a.display })),
+          }),
+        );
+      if (a.alerts) window.dispatchEvent(new Event("alert-change"));
+      if (a.now) {
+        delta.current = a.now - Date.now();
+        setNow(a.now);
+      }
+      if (a.reset) {
+        setTicks({});
+        setOnline(true);
+        setRev(Object.fromEntries(a.coins.map((c) => [c.s, Date.now()])));
+      }
+      if (a.coins)
+        setNodes((old) =>
+          a.coins.map((c) => {
+            const n = old.find((n) => n.id === c.s);
+            return n?.dragging
+              ? n
+              : {
+                  id: c.s,
+                  type: "coin",
+                  position: { x: c.x, y: c.y },
+                  data: { expires: c.expires },
+                };
+          }),
+        );
+      if (a.s) setTicks((t) => ({ ...t, [a.s]: a }));
+      if (a.history) setRev((v) => ({ ...v, [a.history]: Date.now() }));
+    };
+    const t = setInterval(() => setNow(Date.now() + delta.current), 1000);
+    return () => {
+      es.close();
+      clearInterval(t);
+    };
+  }, [setNodes]);
+  return { ticks, rev, online, now };
+}

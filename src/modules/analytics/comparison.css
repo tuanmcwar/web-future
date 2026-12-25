@@ -1,0 +1,71 @@
+.compare {
+  container-type: inline-size;
+}
+.compare .row {
+  flex-wrap: wrap;
+  line-height: 1.4;
+}
+.compare .row span,
+.compare small,
+.compare .samples {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.compare table {
+  table-layout: fixed;
+  margin-top: 16px;
+  white-space: normal;
+  font-size: 16px;
+}
+.compare th,
+.compare td {
+  width: 36%;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.compare :is(th, td):first-child {
+  width: 28%;
+  padding-left: 0;
+  font-size: 14px;
+}
+.compare :is(th, td):last-child {
+  background: #282239;
+}
+.compare th:last-child {
+  color: #d7bcff;
+}
+.compare th {
+  font-size: 14px;
+  font-weight: 400;
+}
+.compare .samples {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@container (max-width:560px) {
+  .compare :is(th, td) {
+    font-size: 13px;
+    padding: 9px 5px;
+  }
+  .compare :is(th, td):first-child {
+    font-size: 12px;
+  }
+  .compare th span,
+  .compare small {
+    display: block;
+    font-size: 11px;
+  }
+  .compare .row span {
+    font-size: 12px;
+  }
+  .compare td {
+    font-size: clamp(11px, 3.55cqw, 14px);
+  }
+}

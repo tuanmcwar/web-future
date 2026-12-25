@@ -1,0 +1,302 @@
+.finder {
+  padding: 98px 0 36px;
+}
+.finder .report-body {
+  container-type: normal;
+}
+.finder .row {
+  flex-wrap: wrap;
+}
+.finder form,
+.found {
+  width: 100%;
+  padding: 22px 26px;
+  border-radius: 14px;
+  background: #1a1927;
+  border: 1px solid var(--line);
+}
+.finder fieldset {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+.finder .hint,
+.finder .counts,
+.finder details,
+.scan-progress {
+  color: #ada9c0;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.finder form input,
+.finder select {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #403e54;
+  border-radius: 7px;
+  background: #12111d;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  accent-color: #b497ff;
+}
+.finder label,
+.finder .timebar,
+.finder .counts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.finder .timebar,
+.finder .counts {
+  flex-wrap: wrap;
+  gap: 12px 18px;
+}
+.finder .timebar {
+  margin: 18px 0 22px;
+  font-size: 14px;
+}
+.finder .segments {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #39354b;
+  background: #12111c;
+}
+.segments button {
+  background: none;
+  border-color: transparent;
+  color: #bbb7ce;
+  padding: 7px 13px;
+}
+.segments button[aria-pressed="true"] {
+  background: #382851;
+  border-color: #75589e;
+  color: #ebdbff;
+}
+.finder input[type="checkbox"],
+.finder input[type="radio"] {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+}
+.finder label {
+  cursor: pointer;
+}
+.finder :is(input, select):disabled {
+  opacity: 0.54;
+}
+.rules {
+  display: grid;
+  grid-template-columns: minmax(220px, 2.2fr) 1fr 0.85fr 1fr;
+  gap: 20px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.rules label {
+  font-weight: 500;
+}
+.rules select,
+.rules input[type="number"] {
+  width: 100%;
+  font-weight: 600;
+}
+.rules.headings {
+  font-size: 13px;
+  color: #acabc0;
+  padding: 8px 0 11px;
+}
+.threshold {
+  position: relative;
+}
+.threshold input[type="number"] {
+  padding-right: 35px;
+}
+.threshold span {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.finder .mode {
+  margin: 21px 0 0;
+}
+.finder .run {
+  background: #ae8df7;
+  color: #140f21;
+  font-weight: 700;
+  margin-left: auto;
+  padding-inline: 24px;
+}
+.finder .run:hover {
+  background: #c3acff;
+}
+.scan-progress {
+  margin-top: 20px;
+}
+.scan-progress progress {
+  width: 100%;
+  height: 9px;
+  accent-color: #b495ff;
+}
+.found {
+  margin-top: 20px;
+}
+.found .row span {
+  color: #bcb9cf;
+  font-size: 14px;
+}
+.finder .counts {
+  margin: 10px 0 16px;
+}
+.found .table {
+  margin: 12px 0;
+}
+.found table {
+  font-size: 14px;
+}
+.found :is(th, td) {
+  padding: 10px 12px;
+}
+.found th button,
+.found .symbol {
+  background: none;
+  padding: 3px 0;
+  border: none;
+}
+.found th button:hover,
+.found .symbol:hover {
+  color: var(--violet);
+}
+.found .symbol {
+  font-weight: 600;
+}
+.found .match {
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.found .added:disabled {
+  color: var(--g);
+  opacity: 1;
+}
+.found .pager {
+  margin: 0;
+}
+.found details {
+  max-height: 120px;
+  overflow: auto;
+}
+.found summary {
+  cursor: pointer;
+  color: #debe88;
+}
+.workspace .past {
+  width: min(900px, calc(100% - var(--rail)));
+  box-shadow: 0 0 0 200vw #08071399;
+}
+.past main {
+  container-type: inline-size;
+}
+.past header {
+  padding-bottom: 18px;
+}
+@media (max-width: 1050px) {
+  .finder form,
+  .found {
+    padding: 16px;
+  }
+  .rules {
+    gap: 10px;
+  }
+  .finder .timebar {
+    gap: 10px;
+  }
+}
+@media (max-width: 900px) {
+  .rules.headings {
+    display: none;
+  }
+  .rules {
+    grid-template-columns: 1.2fr 0.85fr 1fr;
+    gap: 10px;
+  }
+  .rules label {
+    grid-column: 1/-1;
+  }
+  .finder .mode .run {
+    margin-left: 0;
+  }
+  .finder select,
+  .finder form input {
+    padding: 8px;
+  }
+  .finder .segments button {
+    padding: 7px 10px;
+  }
+  .finder .timebar {
+    margin: 10px 0;
+  }
+  .finder .mode {
+    margin: 18px 0 2px;
+  }
+  .found :is(td, th):first-child {
+    position: sticky;
+    left: 0;
+    background: #201f30;
+  }
+  .found :is(td, th) {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .finder {
+    padding: 82px 0 25px;
+  }
+  .finder h2 {
+    font-size: 20px;
+  }
+  .finder .hint {
+    font-size: 13px;
+  }
+  .finder form,
+  .found {
+    padding: 12px;
+  }
+  .finder .mode label {
+    font-size: 13px;
+  }
+  .finder .mode .run {
+    flex: 1;
+  }
+  .workspace .past {
+    top: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 760px) {
+  .finder .mode {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .finder .mode .run {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .finder .mode label {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .finder .mode button {
+    padding: 10px;
+  }
+  .finder .report-body .rules select {
+    padding-inline: 6px;
+  }
+}

@@ -1,0 +1,25 @@
+.workspace {
+  --rail: 244px;
+  --detail-gap: 10px;
+  height: 100%;
+  background: #11101a;
+}
+.workspace.compact {
+  --rail: 68px;
+}
+.canvas,
+.report {
+  position: absolute;
+  inset: 0 0 0 var(--rail);
+}
+.workspace aside {
+  width: calc((100% - var(--rail)) * 0.69);
+}
+.workspace .brand {
+  left: calc(var(--rail) + 16px);
+  height: 38px;
+}
+.workspace .welcome {
+  left: calc(50% + var(--rail) / 2);
+  width: min(85%, 480px);
+}

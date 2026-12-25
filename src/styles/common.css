@@ -1,0 +1,112 @@
+i {
+  display: inline-grid;
+  place-items: center;
+  color: #c2a0ff;
+  font: bold 20px Arial;
+  background: #302544;
+  border-radius: 8px;
+  width: 33px;
+  height: 33px;
+  margin-right: 10px;
+}
+:where(.react-flow__node) article,
+form,
+section,
+.table {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #191825;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  line-height: 1.85;
+}
+h2,
+h3 {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+h3 {
+  font-size: 17px;
+}
+.small,
+footer {
+  font-size: 13px;
+}
+.green {
+  color: var(--g);
+  --tint: #31c79d1a;
+}
+.red {
+  color: var(--r);
+  --tint: #ff6a801a;
+}
+.amber,
+.warn {
+  color: #f6c475;
+}
+.warn {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.mid {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 14px 0;
+  line-height: 1.6;
+}
+.mid strong {
+  color: #eeecfc;
+}
+.bar {
+  background: var(--r);
+  height: 6px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 13px 0 5px;
+}
+.bar div {
+  background: var(--g);
+  height: 100%;
+  border-right: 2px solid #191825;
+}
+footer {
+  margin-top: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+footer span + span {
+  color: var(--violet);
+}
+.empty {
+  color: var(--muted);
+  padding: 48px 0;
+  text-align: center;
+}
+.welcome {
+  position: fixed;
+  left: 50%;
+  top: 47%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  color: var(--muted);
+  text-align: center;
+  width: 90%;
+}
+.welcome i {
+  width: 58px;
+  height: 58px;
+  font-size: 34px;
+  border-radius: 16px;
+  margin: 0;
+}
+.welcome h2 {
+  display: block;
+  margin: 15px 0 10px;
+  color: white;
+}

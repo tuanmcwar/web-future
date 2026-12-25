@@ -1,0 +1,46 @@
+@media (max-width: 760px) {
+  .workspace {
+    --rail: 0px;
+  }
+  .workspace aside {
+    width: 100%;
+  }
+  .workspace .brand {
+    left: 53px;
+    top: 14px;
+    max-width: calc(100vw - 152px);
+    white-space: nowrap;
+  }
+
+  .hamburger {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    left: 10px;
+    top: 14px;
+    z-index: 5;
+    background: #222030;
+    padding: 8px;
+  }
+  .rail {
+    width: 245px;
+    z-index: 10;
+  }
+  .scrim {
+    position: fixed;
+    inset: 0;
+    background: #070710b3;
+    z-index: 9;
+  }
+  .report {
+    padding: 84px 0 20px;
+  }
+  .workspace:has(.report):before {
+    height: 67px;
+  }
+}
+@media (max-width: 360px) {
+  .workspace .brand span {
+    display: none;
+  }
+}

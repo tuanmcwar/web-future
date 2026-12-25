@@ -1,0 +1,82 @@
+.delete-coin {
+  width: min(400px, calc(100vw - 32px));
+  padding: 23px;
+  background: #191825;
+  color: #f4f2ff;
+  border: 1px solid #3c394d;
+  border-radius: 15px;
+  box-shadow: 0 18px 70px #0007;
+}
+.delete-coin::backdrop {
+  background: #060510ad;
+}
+.delete-head,
+.delete-buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.delete-head svg {
+  flex: none;
+  width: 39px;
+  height: 39px;
+  padding: 8px;
+  background: #402331;
+  color: #ff787e;
+  border-radius: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+.delete-head h2 {
+  font-size: 19px;
+  line-height: 1.35;
+  min-width: 0;
+}
+.delete-head .close {
+  color: #bbb7ce;
+  margin-left: auto;
+  padding: 1px 6px;
+}
+.delete-head .close:hover {
+  color: white;
+  background: #302e40;
+}
+.delete-coin p {
+  margin: 18px 0 23px;
+  color: #d1cddd;
+  font-size: 15px;
+  line-height: 1.65;
+}
+.delete-buttons {
+  justify-content: flex-end;
+  gap: 10px;
+}
+.delete-buttons button {
+  min-width: 78px;
+  padding: 9px 17px;
+  font-weight: 600;
+}
+.delete-buttons .confirm-delete {
+  background: #cc3947;
+  color: white;
+  border-color: #ed5260;
+}
+.delete-buttons .confirm-delete:hover {
+  background: #b92c3a;
+}
+@media (max-width: 420px) {
+  .delete-coin {
+    padding: 18px;
+  }
+  .delete-head h2 {
+    font-size: 17px;
+  }
+  .delete-coin p {
+    font-size: 14px;
+  }
+}
+
+/* Desktop widths are CSS pixels. Reserve a small strip for the board controls. */

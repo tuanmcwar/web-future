@@ -1,0 +1,330 @@
+.alerts {
+  padding-top: 96px;
+}
+.alerts form,
+.alerts section {
+  width: 100%;
+  padding: 22px 26px;
+  margin: 0 0 20px;
+}
+.alerts .row {
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+}
+.alerts h2,
+.alerts h3 {
+  color: #f4f2fd;
+}
+.alerts .switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: none;
+  color: var(--muted);
+}
+.switch span {
+  width: 40px;
+  padding: 3px;
+  border-radius: 20px;
+  background: #444156;
+}
+.switch span:before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+}
+.switch[aria-checked="true"] {
+  color: var(--g);
+}
+.switch[aria-checked="true"] span {
+  background: #ac83f1;
+}
+.switch[aria-checked="true"] span:before {
+  margin-left: auto;
+}
+.alert-config {
+  display: grid;
+  grid-template-columns: minmax(190px, 2fr) 1fr 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 14px;
+  margin: 8px 0 10px;
+}
+.alert-config :is(input, select, div) {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+  border-radius: 8px;
+  font: 15px Arial;
+  background: #12111b;
+  border: 1px solid #3f3d50;
+  color: #f4f2fd;
+  padding: 6px 10px;
+  height: 34px;
+}
+.alerts form {
+  padding: 12px 20px;
+  margin-bottom: 16px;
+}
+.alerts form h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.alerts form .switch {
+  padding: 2px 0;
+}
+.alert-config label {
+  min-width: 0;
+  font-size: 13px;
+}
+.alert-live {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 18px;
+}
+.alert-live .pending {
+  color: #eebe72;
+}
+.alerts .save-alert {
+  height: 34px;
+  padding: 5px 15px;
+  background: #bc99ff;
+  color: #21142e;
+  font-weight: 600;
+}
+.alerts .keep {
+  font-size: 13px;
+  padding: 2px 11px;
+  border-radius: 15px;
+  background: #332749;
+  color: #d1b4ff;
+}
+.alert-status {
+  font-size: 14px;
+  color: var(--muted);
+  margin: 10px 0 15px;
+  line-height: 1.7;
+}
+.alerts .group-time {
+  background: #272438;
+  padding: 9px 16px;
+  border-radius: 7px;
+}
+.group-time b {
+  color: #d6c6f7;
+}
+
+.alert-grid {
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: #504766 transparent;
+  scrollbar-width: thin;
+  margin-bottom: 18px;
+}
+.alerts section > div:last-of-type .alert-grid {
+  margin-bottom: 0;
+}
+.alert-grid table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.alert-grid :is(th, td) {
+  padding: 10px 12px;
+  white-space: nowrap;
+}
+.alert-grid th {
+  background: #1e1c2b;
+}
+.alert-grid td {
+  background: #1a1926;
+}
+.alert-grid tr:hover td {
+  background: #232132;
+}
+.alert-grid :is(th, td):first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.alert-grid .divider {
+  color: var(--muted);
+  margin: 0 2px;
+}
+.alert-grid i {
+  color: inherit;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  margin-right: 7px;
+  vertical-align: 2px;
+}
+.alert-grid button {
+  color: #c9aaff;
+  padding: 6px 9px;
+  font-size: 13px;
+  min-width: 78px;
+}
+.alert-grid button:disabled {
+  color: var(--muted);
+}
+@container (max-width:720px) {
+  .alerts form,
+  .alerts section {
+    padding: 14px;
+  }
+  .alerts .save-alert {
+    grid-column: 1/-1;
+  }
+  .alert-config {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+  .alert-config :is(input, select, div) {
+    font-size: 13px;
+    padding: 9px 4px;
+  }
+  .alert-grid :is(th, td) {
+    font-size: 13px;
+    padding: 9px 8px;
+  }
+  .alert-grid :is(th, td):first-child {
+    box-shadow: 1px 0 var(--line);
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .alerts h2 {
+    font-size: 17px;
+  }
+  .alerts .group-time {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .alerts .switch {
+    padding: 5px;
+  }
+  .alerts .row {
+    gap: 6px;
+  }
+}
+
+@container (max-width:390px) {
+  .alert-config {
+    grid-template-columns: 1.24fr 1fr;
+  }
+  .alert-config label:first-child div {
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    line-height: 1.1;
+  }
+  .alerts form h2 {
+    font-size: 15px;
+  }
+  .alert-live {
+    font-size: 12px;
+  }
+  .alerts form {
+    padding: 10px;
+  }
+}
+.workspace .brand.alert-tabs {
+  pointer-events: auto;
+  background: transparent;
+  gap: 22px;
+  max-width: none;
+}
+.alert-tabs button {
+  font-size: 15px;
+  font-weight: 500;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 12px 2px;
+  border-bottom: 2px solid transparent;
+}
+.alert-tabs button[aria-pressed="true"] {
+  font-weight: 650;
+  color: #f8f5ff;
+  border-color: #b68afa;
+}
+.alert-tabs button:hover {
+  color: white;
+  background: transparent;
+}
+.hit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.alert-grid .hit-actions button {
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #76569f;
+  color: #cda2ff;
+  border-radius: 7px;
+  background: #30233e;
+}
+.hit-actions svg {
+  width: 18px;
+  height: 18px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.alert-grid .hit-actions .drop {
+  color: var(--r, #ff778a);
+  background: #35212b;
+  border-color: #894453;
+}
+.alert-grid .hit-actions button:disabled {
+  color: #777488;
+  border-color: #3f3d4d;
+  background: transparent;
+  opacity: 0.63;
+  cursor: default;
+}
+.alert-grid .hit-actions button:enabled:hover {
+  filter: brightness(1.35);
+}
+.depth-limited {
+  display: block;
+  color: #eebe72;
+}
+@media (max-width: 550px) {
+  .workspace .brand.alert-tabs {
+    gap: 13px;
+    padding-left: 4px;
+  }
+  .alert-tabs strong {
+    display: none;
+  }
+  .alert-tabs button {
+    font-size: 14px;
+  }
+}
+.market-result {
+  font-size: 14px;
+  color: #cfbaf4;
+  margin: 0 0 15px;
+  line-height: 1.6;
+}

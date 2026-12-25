@@ -1,0 +1,26 @@
+:where(.react-flow__node) article {
+  width: 344px;
+  padding: 20px 21px 0;
+  box-shadow: 0 7px 22px #0002;
+  cursor: grab;
+}
+:where(.react-flow__node) article:hover {
+  border-color: #6a6381;
+}
+:where(.react-flow__node) article.picked {
+  border-color: #a66bfa;
+  box-shadow: 0 0 0 2px #9963ff20;
+}
+:where(.react-flow__node) article h3 {
+  min-width: 0;
+  font-size: 16px;
+}
+:where(.react-flow__node) article h3 i {
+  flex: none;
+}
+:where(.react-flow__node) article .small {
+  flex-shrink: 0;
+  max-width: 105px;
+  line-height: 1.3;
+  text-align: right;
+}

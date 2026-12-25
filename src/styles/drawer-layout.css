@@ -1,0 +1,61 @@
+aside:where(.detail-drawer) {
+  position: fixed;
+  right: 0;
+  top: var(--detail-gap);
+  bottom: 0;
+  width: 69%;
+  background: #171622;
+  border: 1px solid var(--line);
+  border-radius: 16px 0 0 0;
+  display: flex;
+  flex-direction: column;
+  z-index: 6;
+  box-shadow: -10px 0 40px #0002;
+  animation: slide 0.2s ease-out;
+}
+@keyframes slide {
+  from {
+    transform: translateX(30px);
+    opacity: 0;
+  }
+}
+:where(.detail-drawer) > header,
+:where(.detail-drawer) > main {
+  padding: 32px 5% 0;
+}
+:where(.detail-drawer) > header {
+  border-bottom: 1px solid var(--line);
+}
+:where(.detail-drawer) > main {
+  overflow: auto;
+  padding-bottom: 40px;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  margin: 18px 0 5px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  font-size: 14px;
+}
+.close,
+:where(.detail-drawer) nav button {
+  background: none;
+  border: none;
+  font-size: 24px;
+}
+:where(.detail-drawer) nav button {
+  color: var(--muted);
+  padding: 18px 0 14px;
+  margin-right: 28px;
+  border-radius: 0;
+  font-size: 16px;
+}
+:where(.detail-drawer) nav button:hover {
+  background: transparent;
+  color: white;
+}
+:where(.detail-drawer) nav .on {
+  color: white;
+  border-bottom: 2px solid white;
+}

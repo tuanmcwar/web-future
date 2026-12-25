@@ -1,0 +1,145 @@
+.focused-book .react-flow__node:not(:has(article.picked)) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.focused-book .react-flow__node article.picked {
+  cursor: default;
+}
+.book-detail > header {
+  position: relative;
+  z-index: 4;
+}
+.book-detail > header h2 {
+  min-width: 0;
+  max-width: calc(100% - 42px);
+}
+.coin-picker {
+  position: relative;
+  min-width: 0;
+}
+.coin-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  border: 0;
+  background: none;
+  padding: 4px 0;
+  font-weight: 700;
+}
+.coin-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.coin-trigger:hover {
+  color: #dbcbff;
+  background: none;
+}
+.coin-trigger svg {
+  color: var(--violet);
+  flex: none;
+  transition: transform 0.15s;
+}
+.coin-trigger[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.coin-popup {
+  display: flex;
+  flex-direction: column;
+  position: absolute;
+  top: calc(100% + 5px);
+  left: -4px;
+  width: min(330px, calc(96vw - 58px));
+  max-height: calc(100dvh - 110px);
+  background: #211f2e;
+  border: 1px solid #8363ae;
+  border-radius: 15px;
+  box-shadow: 0 16px 40px #03020b9e;
+  padding: 8px;
+  font:
+    500 15px/1.4 "Segoe UI",
+    Arial,
+    sans-serif;
+  color: #f5f2fc;
+}
+.coin-count,
+.coin-options [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.coin-count {
+  font-weight: 600;
+  margin: 6px 11px 12px;
+}
+.coin-filter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #161521;
+  color: var(--muted);
+  border: 1px solid #443e54;
+  border-radius: 9px;
+  padding: 0 12px;
+  margin: 0 10px 11px;
+}
+.coin-filter:focus-within {
+  border-color: #8363ae;
+}
+.coin-filter input {
+  font-size: 15px;
+  font-weight: 400;
+  border: none;
+  background: none;
+  outline: none;
+  color: #f2effb;
+  padding: 9px 0;
+  width: 100%;
+  min-width: 0;
+}
+.coin-filter input::placeholder {
+  color: var(--muted);
+}
+.coin-options {
+  display: block;
+  overflow: auto;
+  max-height: 320px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #655775 transparent;
+}
+.coin-options [role="option"] {
+  min-height: 43px;
+  cursor: pointer;
+  padding: 9px 13px;
+  font-weight: 650;
+  border-radius: 9px;
+  overflow-wrap: anywhere;
+}
+.coin-options [role="option"]:is(:hover, .is-active) {
+  background: #302c42;
+}
+.coin-options [aria-selected="true"] {
+  background: #42345d !important;
+}
+.coin-options [aria-selected="true"] span {
+  color: #c59dff;
+  font-size: 19px;
+}
+.coin-empty {
+  padding: 14px 10px;
+  color: var(--muted);
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .coin-popup {
+    left: -36px;
+    width: min(330px, calc(96vw - 16px));
+    max-height: calc(100dvh - 84px);
+  }
+  .coin-filter input {
+    font-size: 16px;
+  }
+}

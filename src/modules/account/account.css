@@ -1,0 +1,185 @@
+.login-screen {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+  background:
+    radial-gradient(ellipse at 50% 25%, #29204170, transparent 65%),
+    radial-gradient(#46415a55 1px, transparent 1.3px) 0 0/28px 28px,
+    #100f1a;
+}
+.login-screen .auth-box {
+  width: min(100%, 415px);
+  padding: 32px;
+  border-radius: 19px;
+  box-shadow: 0 20px 60px #0004;
+  background: #1a1926;
+  border: 1px solid #363348;
+}
+.future-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 25px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+.future-logo svg {
+  padding: 4px;
+  background: #392856;
+  color: #c8a4ff;
+  border-radius: 11px;
+}
+.login-screen h1 {
+  font-size: 20px;
+  margin: 32px 0 16px;
+}
+.auth-box label {
+  display: block;
+  min-width: 0;
+  color: #c5c2d4;
+  font-size: 14px;
+}
+.auth-box label.auth-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.auth-box input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  accent-color: #bf9cff;
+}
+.auth-box :is(input:not([type="checkbox"]), select),
+.preferences .auth-box input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin: 8px 0 17px;
+  border: 1px solid #464258;
+  border-radius: 9px;
+  padding: 12px 13px;
+  background: #100f1b;
+  color: #faf8ff;
+  font-size: 15px;
+}
+.auth-box input:read-only {
+  opacity: 0.78;
+}
+.auth-box .secret-field {
+  position: relative;
+}
+.auth-box .secret-field button {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  padding: 8px;
+  display: grid;
+  background: transparent;
+  border: 0;
+  color: #b9b4cd;
+}
+.auth-box .secret-field input:not([type="checkbox"]),
+.preferences .auth-box .secret-field input:not([type="checkbox"]) {
+  padding-right: 46px;
+}
+.auth-box button.auth-primary {
+  background: #bb96ff;
+  color: #1e112f;
+  border: 0;
+  font-weight: 650;
+  padding: 12px 19px;
+}
+.login-screen .auth-primary {
+  width: 100%;
+  margin: 24px 0 16px;
+}
+.auth-box details {
+  font-size: 13px;
+  color: #b8b2cb;
+  line-height: 1.65;
+}
+.auth-box summary {
+  cursor: pointer;
+  text-align: center;
+  color: #d0b7ff;
+}
+.auth-box code {
+  color: #fff;
+  white-space: nowrap;
+}
+.auth-box [role="alert"],
+.auth-box .logout-all {
+  color: #ff9fae;
+}
+.account-panel .auth-box h2 {
+  font-size: 18px;
+}
+.account-panel .auth-box .row {
+  gap: 10px;
+}
+.account-panel .auth-box .row:not(:first-child) {
+  margin-top: 15px;
+}
+.account-panel .auth-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.account-panel .auth-warning {
+  color: #ffca7e;
+}
+.account-panel .device-line {
+  border-top: 1px solid #373448;
+  padding-top: 16px;
+}
+.device-line strong {
+  color: white;
+}
+.device-line p {
+  margin: 4px 0;
+}
+.preferences .account-panel [role="status"] {
+  position: sticky;
+  top: 4px;
+  z-index: 1;
+  padding: 12px 18px;
+  background: #312448;
+  color: #ded0ff;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.workspace .rail {
+  overflow: auto;
+}
+.rail .account-link b {
+  display: grid;
+  place-items: center;
+  background: #3c2d56;
+  color: #dcbdff;
+  border-radius: 50%;
+  width: 24px;
+  flex: none;
+  height: 24px;
+  font-size: 13px;
+}
+.rail .account-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  .login-screen .auth-box {
+    padding: 24px;
+  }
+  .workspace .preferences .brand.alert-tabs {
+    gap: 12px;
+  }
+  .workspace .preferences .brand.alert-tabs button {
+    font-size: 13px;
+  }
+}

@@ -1,0 +1,292 @@
+.vwrap {
+  container-type: inline-size;
+  width: 100%;
+  min-width: 0;
+}
+.workspace .detail-drawer main:has(.vwrap) {
+  padding: 12px 2% 24px;
+}
+.vdesk .vheading h3 {
+  font-size: 15px;
+  margin: 0;
+}
+.vdesk .vlegend span {
+  margin-right: 8px;
+}
+.vdesk .vscroll {
+  scrollbar-width: thin;
+}
+.vdesk .vtools button {
+  white-space: nowrap;
+}
+@container (max-width: 980px) {
+  .vdesk .vgrid section {
+    padding: 10px;
+  }
+  .vdesk .vheading h3 {
+    font-size: 13px;
+  }
+  .vdesk .vheading {
+    font-size: 12px;
+  }
+  .vdesk .vscroll :is(td, th) {
+    padding: 0 5px;
+    font-size: 12px;
+  }
+}
+.vdesk {
+  padding-top: 15px;
+  color: #eef1fa;
+  font-size: 14px;
+}
+.vdesk .vtools,
+.vdesk .vheading,
+.vtile strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.vdesk .vtools {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.vdesk .vtools span,
+.vdesk p,
+.vdesk .vlegend,
+.vdesk th {
+  color: #a5aabe;
+  font-size: 13px;
+  font-weight: 400;
+}
+.vdesk .vtools div {
+  margin-left: auto;
+  background: #282837;
+  border-radius: 9px;
+  padding: 3px;
+}
+.vdesk .vtools div button {
+  background: none;
+  border: 0;
+  padding: 7px 15px;
+}
+.vdesk .vtools button:first-of-type:not(div button),
+.vdesk .vtools button[aria-pressed="true"] {
+  background: #eef0fb;
+  color: #151522;
+  font-weight: 600;
+}
+.vdesk input:not([type="checkbox"]) {
+  width: 155px;
+  padding: 9px 12px;
+  background: #252632;
+  border: 1px solid #353746;
+  border-radius: 7px;
+}
+.vgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.vgrid section {
+  min-width: 0;
+  padding: 16px;
+  background: #12151d;
+  border: 1px solid #2a2e3b;
+  border-radius: 12px;
+}
+.vdesk .vheading {
+  justify-content: space-between;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.vdesk .vheading b {
+  color: #bcc5d8;
+  font-weight: 500;
+}
+.vdesk .vu {
+  color: #2dd3a1;
+}
+.vdesk .vd {
+  color: #ff6279;
+}
+.vmap {
+  height: 424px;
+  margin-top: 18px;
+}
+.vbranch,
+.vtile {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+.vtile {
+  container-type: size;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  overflow: hidden;
+  background: #485363;
+  color: white;
+  box-shadow: inset 0 0 0 1px #12151d;
+}
+.vtile.vu {
+  background: #10b785;
+  color: white;
+}
+.vtile.vd {
+  background: #db4058;
+  color: white;
+}
+.vtile.vactive {
+  box-shadow: inset 0 0 0 3px white;
+}
+.vtile strong {
+  justify-content: center;
+  font-size: clamp(12px, 14cqmin, 46px);
+  gap: 0.3em;
+}
+.vtile img {
+  width: 1em;
+  height: 1em;
+  border-radius: 50%;
+}
+.vtile b {
+  display: block;
+  font-size: clamp(11px, 11cqmin, 34px);
+  margin: 4px 0;
+}
+.vtile small {
+  font-size: clamp(10px, 6cqmin, 15px);
+}
+@container (width < 130px) or (height < 86px) {
+  .vtile small {
+    display: none;
+  }
+}
+@container (width < 78px) or (height < 48px) {
+  .vtile b,
+  .vtile span {
+    display: none;
+  }
+  .vtile img {
+    width: 20px;
+    height: 20px;
+  }
+}
+@container (width < 24px) or (height < 24px) {
+  .vtile img {
+    display: none;
+  }
+}
+.vscroll {
+  overflow: auto;
+  margin-top: 10px;
+}
+.vdesk table {
+  white-space: nowrap;
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+}
+.vdesk td,
+.vdesk th {
+  text-align: right;
+  border-bottom: 1px solid #2a2e39;
+  padding: 0 9px;
+  height: 54px;
+}
+.vdesk th {
+  height: 41px;
+}
+.vdesk tr > *:nth-child(2) {
+  position: sticky;
+  left: 0;
+  text-align: left;
+  background: #12151d;
+  font-weight: 600;
+}
+.vdesk tr.vsel td {
+  background: #282b3b;
+}
+.vdesk td img {
+  vertical-align: middle;
+  border-radius: 50%;
+}
+.vdesk details {
+  position: relative;
+  font-size: 13px;
+  cursor: pointer;
+}
+.vdesk details div {
+  position: absolute;
+  right: 0;
+  top: 24px;
+  z-index: 1;
+  background: #252635;
+  border-radius: 10px;
+  padding: 12px;
+  width: 160px;
+}
+.vdesk label {
+  display: block;
+  padding: 5px;
+}
+@container (max-width:680px) {
+  .vgrid {
+    grid-template-columns: 100%;
+  }
+  .vmap {
+    height: 340px;
+  }
+  .vdesk .vtools div {
+    margin-left: 0;
+  }
+}
+.vwrap .vdesk .vtools {
+  width: 100%;
+  max-width: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0 0 18px;
+}
+.vwrap .vdesk .vheading {
+  padding: 0;
+  border: 0;
+  height: auto;
+  min-height: 32px;
+}
+.vwrap .vdesk .vtools > button {
+  background: #ece7ff;
+  color: #211a35;
+  font-weight: 600;
+}
+.vdesk th,
+.vdesk td {
+  padding: 0 7px;
+}
+
+.vdesk .exchange-status button {
+  display: block;
+  background: none;
+  padding: 2px 0;
+  border: 0;
+  color: #f2bd80;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.vdesk .exchange-status button:hover {
+  text-decoration: underline;
+}
+.vdesk .exchange-status > div {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--muted);
+  max-width: 175px;
+  line-height: 1.45;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  padding: 4px 0;
+}

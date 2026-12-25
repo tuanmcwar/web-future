@@ -1,0 +1,24 @@
+.report {
+  padding: 86px 0 30px;
+  overflow: auto;
+  background: #15141f;
+}
+.report-body {
+  container-type: inline-size;
+  width: 95%;
+  margin: auto;
+}
+.workspace:has(.report):before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: var(--rail);
+  right: 0;
+  height: 76px;
+  background: #15141f;
+  z-index: 2;
+  border-bottom: 1px solid var(--line);
+}
+.report .analysis {
+  padding-top: 6px;
+}

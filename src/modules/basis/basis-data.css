@@ -1,0 +1,118 @@
+.basis-data {
+  margin-top: 11px;
+  font-size: 14px;
+  min-width: 0;
+}
+.basis-data .data-bar,
+.signal-pager,
+.signal-pager > div,
+.data-choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.basis-data .data-bar,
+.signal-pager {
+  justify-content: space-between;
+  gap: 12px;
+}
+.data-choice {
+  padding: 3px;
+  border: 1px solid #39354b;
+  border-radius: 10px;
+  background: #11101b;
+  gap: 2px;
+}
+.data-choice button {
+  padding: 7px 13px;
+  color: #aaa7bc;
+  background: none;
+  border-color: transparent;
+}
+.data-choice button[aria-pressed="true"] {
+  color: white;
+  background: #36294e;
+  border-color: #795b9c;
+}
+.data-choice button:hover {
+  color: white;
+}
+.signal-pager {
+  margin: 15px 0 4px;
+  color: #bbb6cc;
+  font-size: 13px;
+}
+.signal-pager button,
+.basis-data .actions button {
+  font-size: 13px;
+  padding: 8px 12px;
+}
+.signal-pager button:first-child:not(:disabled) {
+  color: #d7baff;
+}
+.basis-data .signal-note {
+  color: #c4a4ff;
+  font-size: 13px;
+  margin: 12px 0;
+  line-height: 1.4;
+}
+.basis-data .analysis .table tr.signal-match td,
+.basis-data .analysis .table tr.signal-match td:first-child {
+  background: #392951;
+  font-weight: 600;
+}
+.basis-data tr.signal-match td:first-child {
+  box-shadow: inset 3px 0 #b88aff;
+}
+.basis-data section.compare.signal-match {
+  background: #2d2341;
+  border-color: #ae80eb;
+  box-shadow: inset 3px 0 #bb8aff;
+}
+.basis-data section.compare.signal-match :is(td, th):last-child {
+  background: #3b2c52;
+}
+.basis-data .compare,
+.basis-data .signal-match {
+  scroll-margin-block: 12px;
+}
+.basis-data .history-count {
+  margin: 10px 0;
+}
+.basis-data .inactive-book {
+  padding: 32px 14px;
+  color: #bbb6cc;
+  text-align: center;
+  background: #1d1c2b;
+  border-radius: 12px;
+  margin-top: 18px;
+}
+.basis-data .inactive-book button {
+  color: #d2b6ff;
+}
+@container (max-width:620px) {
+  .data-choice button,
+  .signal-pager button {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .basis-data section.compare {
+    padding: 12px;
+  }
+  .signal-pager {
+    justify-content: center;
+  }
+}
+.basis-data .signal-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.signal-note .signal-pager {
+  margin: 0;
+}
+.basis-data .signal-pager:not(.signal-note .signal-pager) {
+  justify-content: flex-end;
+}

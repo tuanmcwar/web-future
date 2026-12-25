@@ -1,0 +1,231 @@
+import { multiVolume } from "../modules/volume/volume.js";
+import { analytics } from "../modules/analytics/analytics.js";
+import { createServer } from "node:http";
+import { access } from "../modules/account/access.js";
+import { readFileSync } from "node:fs";
+import { symbolOf } from "../shared/market.js";
+import { validate } from "../exchanges/binance/feed.js";
+import {
+  store,
+  auth,
+  search,
+  basisRatios,
+  basisApp,
+  depth,
+  alerts,
+  checkAlerts,
+  clients,
+  active,
+  emit,
+  notices,
+  depthView,
+  sync,
+  checkStreams,
+} from "./runtime.js";
+
+async function readPayload(req) {
+  const chunks = [];
+  let n = 0;
+  for await (const chunk of req) {
+    n += chunk.length;
+    if (n > 8192) throw Error("Yêu cầu quá dài");
+    chunks.push(chunk);
+  }
+  try {
+    const obj = JSON.parse(Buffer.concat(chunks).toString());
+    if (obj && typeof obj === "object" && !Array.isArray(obj)) return obj;
+  } catch {}
+  throw Error("Dữ liệu không hợp lệ");
+}
+const assets = {
+  "/": ["index.html", "text/html"],
+  "/ui.js": ["ui.js", "text/javascript"],
+  "/ui.css": ["ui.css", "text/css"],
+};
+const server = createServer(async (req, res) => {
+  const reply = (o, status = 200) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(o));
+  };
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Frame-Options", "DENY");
+  try {
+    const { pathname: path, searchParams: q } = new URL(
+      req.url,
+      "http://localhost",
+    );
+    if (Object.hasOwn(assets, path)) {
+      const [file, type] = assets[path];
+      const body = readFileSync("public/" + file);
+      res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
+      return res.end(body);
+    }
+    if (path === "/health") return reply({ ok: true });
+    const ctx = access(req);
+    if (!ctx)
+      return reply(
+        { error: "Truy cập qua localhost hoặc địa chỉ HTTPS đã cấu hình." },
+        403,
+      );
+    if (path === "/auth") {
+      if (req.method !== "POST" || req.headers["x-dashboard"] !== "1")
+        return reply({}, 403);
+      const data = await auth.handle(req, res, ctx, await readPayload(req));
+      checkStreams();
+      return reply(data);
+    }
+    const session = auth.lookup(req, ctx, true);
+    if (!session) return reply({ error: "Vui lòng đăng nhập lại." }, 401);
+    const valid = () => auth.lookup(req, ctx)?.id === session.id;
+    if (path === "/volume" && req.method === "GET") {
+      const coin = q.get("coin") || "";
+      if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
+      return reply(await multiVolume(coin));
+    }
+    if (path === "/depth-alerts" && req.method === "GET")
+      return reply(depthView(q.get("page")));
+    if (path === "/alerts" && req.method === "GET")
+      return reply(alerts.view(q.get("page")));
+    if (path === "/basis")
+      return reply(basisApp.view(q.get("kind"), q.get("page")));
+    if (path === "/basis-ratios" && req.method === "GET") {
+      const s = q.get("s"),
+        t = Number(q.get("t")),
+        kind = q.get("kind");
+      if (
+        !store.db
+          .prepare("SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?")
+          .get(kind, t, s)
+      )
+        return reply({ error: "Không tìm thấy cảnh báo Basis" }, 404);
+      const abort = new AbortController();
+      res.once("close", () => abort.abort());
+      try {
+        return reply(await basisRatios(s, q.get("frame"), t, abort.signal));
+      } catch (e) {
+        if (!abort.signal.aborted) throw e;
+        return;
+      }
+    }
+    if (path === "/basis-chart")
+      return reply(
+        await basisApp.chart(
+          q.get("kind"),
+          q.get("s"),
+          Number(q.get("t")),
+          q.get("live") === "1",
+        ),
+      );
+
+    if (path === "/events") {
+      res.writeHead(200, {
+        "Content-Type": "text/event-stream",
+        "X-Accel-Buffering": "no",
+      });
+      res.valid = valid;
+      clients.add(res);
+      res.on("close", () => clients.delete(res));
+      emit({ coins: store.list(), now: Date.now(), reset: true }, [res]);
+      for (let { s, status, data } of active.values())
+        emit({ s, status, data }, [res]);
+      return;
+    }
+    if (path === "/search" && req.method === "GET")
+      return reply(search.status());
+    if (path === "/analytics") {
+      const s = symbolOf(q.get("s"));
+      if (
+        !(
+          q.get("kind") === "ratio" &&
+          search.status().result?.rows.some((x) => x.s === s)
+        ) &&
+        (!active.has(s) || active.get(s).expires <= Date.now())
+      )
+        return reply({ error: "Coin đã hết hạn hoặc chưa theo dõi" }, 404);
+      const historical = q.get("saved") === "1";
+      const saved = search.status().result;
+      if (historical && (!saved || !saved.rows.some((x) => x.s === s)))
+        return reply({ error: "Kết quả đã đổi, vui lòng tải lại" }, 404);
+      const result = historical
+        ? await analytics(s, "ratio", saved.filter.frame, saved.filter.target)
+        : await analytics(s, q.get("kind"), q.get("interval"));
+      if (!historical && !active.has(s))
+        return reply({ error: "Coin đã bị xóa" }, 404);
+      return reply(result);
+    }
+    if (path === "/history")
+      return reply(
+        store.history(
+          symbolOf(q.get("s")),
+          q.get("page"),
+          Number(q.get("signal")),
+        ),
+      );
+    if (
+      path !== "/action" ||
+      req.method !== "POST" ||
+      req.headers["x-dashboard"] !== "1"
+    )
+      return reply({}, 404);
+    const input = await readPayload(req);
+    if (!valid()) return reply({}, 401);
+    if (["noticeView", "noticeSave", "noticeTest"].includes(input.op)) {
+      if (!ctx.local)
+        return reply({ error: "Chỉ cấu hình thông báo trên localhost" }, 403);
+      if (input.op === "noticeSave") notices.configure(input.rule);
+      if (input.op === "noticeTest") await notices.test();
+      return reply(notices.view());
+    }
+    if (input.op === "basisSettings") {
+      basisApp.configure(input.kind, input.rule);
+      return reply(basisApp.view(input.kind));
+    }
+    if (input.op === "depthSettings") {
+      depth.configure(input.rule);
+
+      return reply(depthView());
+    }
+    if (input.op === "priceSettings") {
+      alerts.configure(input.rule);
+      checkAlerts();
+      return reply(alerts.view());
+    }
+    if (input.op === "search") return reply(search.start(input.filter));
+    if (input.op === "stopSearch") return reply(search.stop());
+    const { op, name, x, y } = input,
+      s = symbolOf(name);
+    if (op === "add") await validate(s);
+    if (!valid()) return reply({}, 401);
+    const t = Date.now();
+    if (store.expire(t)) sync();
+    if (
+      ["move", "add"].includes(op) &&
+      ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) < 1e7)
+    )
+      throw Error("Vị trí không hợp lệ");
+    if (op === "add") {
+      if (active.has(s)) throw Error("Coin này đã có trên bảng");
+      if (active.size >= 50) throw Error("Tối đa 50 coin cùng lúc");
+      store.add(s, x, y, t);
+    } else if (!active.has(s)) throw Error("Coin đã hết hạn hoặc bị xóa");
+    else if (op === "move") store.move(s, x, y);
+    else if (op === "renew") store.renew(s, t);
+    else if (op === "remove") store.remove(s);
+    else throw Error("Thao tác không hợp lệ");
+    sync();
+    reply({ s });
+  } catch (e) {
+    console.warn(e.message);
+    reply(
+      {
+        error:
+          e.message === "fetch failed"
+            ? "Không kết nối được Binance. Kiểm tra mạng."
+            : e.message,
+      },
+      400,
+    );
+  }
+});
+
+export { server };

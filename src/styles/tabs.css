@@ -1,0 +1,24 @@
+:where(.detail-drawer) nav {
+  display: flex;
+  gap: clamp(14px, 2vw, 28px);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #534765 transparent;
+}
+:where(.detail-drawer) nav button {
+  white-space: nowrap;
+  margin-right: 0;
+  flex: none;
+}
+
+@media (max-width: 600px) {
+  :where(.detail-drawer) nav {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 9px;
+  }
+  :where(.detail-drawer) nav button {
+    padding: 10px 0 8px;
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,41 @@
+button.copy-code.nodrag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  color: #a8a4ba;
+  cursor: pointer;
+  min-width: 27px;
+  width: 27px;
+  height: 27px;
+  flex: none;
+  margin: 0 0 0 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 6px;
+}
+button.copy-code.nodrag:hover,
+button.copy-code.nodrag:focus-visible {
+  color: #c49cff;
+  background: #33294b;
+}
+button.copy-code.nodrag.copied {
+  color: var(--g);
+  background: #1c3736;
+}
+.copy-code svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (pointer: coarse) {
+  button.copy-code.nodrag {
+    width: 32px;
+    height: 32px;
+  }
+}
