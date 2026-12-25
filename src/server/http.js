@@ -43,7 +43,18 @@ const assets = {
   "/ui.css": ["ui.css", "text/css"],
 };
 const server = createServer(async (req, res) => {
-  const reply = (o, status = 200) => {
+  const reply = async (o, status = 200) => {
+    if (store.flush && req.method === "POST" && status === 200) {
+      try {
+        await store.flush();
+      } catch {
+        res.removeHeader("Set-Cookie");
+        status = 503;
+        o = {
+          error: "Turso chưa xác nhận lưu. Hãy tải lại khi kết nối phục hồi.",
+        };
+      }
+    }
     res.writeHead(status, { "Content-Type": "application/json" });
     res.end(JSON.stringify(o));
   };
@@ -60,6 +71,8 @@ const server = createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": type + "; charset=utf-8" });
       return res.end(body);
     }
+    if (store.healthy && !store.healthy())
+      return reply({ error: "Tạm mất kết nối Turso." }, 503);
     if (path === "/health") return reply({ ok: true });
     const ctx = access(req);
     if (!ctx)

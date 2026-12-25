@@ -1,3 +1,4 @@
+import { schema } from "../../database/schema.js";
 import { INTERVAL } from "../../shared/market.js";
 import { averageImbalance } from "../orderbook/book.js";
 
@@ -25,8 +26,7 @@ export function followSymbol(store, s, now) {
 }
 export function depthAlerts(store) {
   const { db } = store;
-  db.exec(`CREATE TABLE IF NOT EXISTS depth_settings(id INTEGER PRIMARY KEY, body TEXT);
- CREATE TABLE IF NOT EXISTS depth_hits(t INTEGER,s TEXT,body TEXT, PRIMARY KEY(t,s));`);
+  db.exec(schema.depth);
   let rule = JSON.parse(
     db.prepare("SELECT body FROM depth_settings WHERE id=1").get()?.body ||
       "null",

@@ -1,3 +1,4 @@
+import { schema } from "../../database/schema.js";
 import { criteria, intervals, decision } from "./filter.js";
 import {
   ratioRequest,
@@ -72,9 +73,7 @@ export function scanner(
     get = read,
   } = {},
 ) {
-  db.exec(
-    "CREATE TABLE IF NOT EXISTS last_search(id INTEGER PRIMARY KEY, body TEXT NOT NULL)",
-  );
+  db.exec(schema.search);
   let result = JSON.parse(
     db.prepare("SELECT body FROM last_search WHERE id=1").get()?.body || "null",
   );

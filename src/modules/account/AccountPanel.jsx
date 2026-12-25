@@ -124,8 +124,7 @@ export function AccountPanel({ tab, choose }) {
             <h2>Đổi mật khẩu</h2>
             {u.initial && (
               <p className="auth-warning">
-                Đang dùng mật khẩu mặc định. Hãy đổi trước khi truy cập từ bên
-                ngoài.
+                Đang dùng mật khẩu mặc định. Hãy đổi ngay để bảo vệ tài khoản.
               </p>
             )}
             <div className="auth-grid">

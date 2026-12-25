@@ -5,12 +5,13 @@ import { depthAlerts, followPrice } from "../modules/alerts/depth-alerts.js";
 import { priceAlerts } from "../modules/alerts/price-alerts.js";
 import { scanner } from "../modules/search/scan.js";
 import { DepthAverage, saveDepth } from "../modules/orderbook/average.js";
-import { ownerStore, dataDir } from "../database/owner.js";
+import { dataDir } from "../database/owner.js";
+import { openDatabase } from "../database/turso.js";
 import { identity } from "../modules/account/identity.js";
 import { marketPool } from "./market-pool.js";
 
 const dir = dataDir();
-const store = ownerStore(dir, 1);
+const store = await openDatabase();
 const auth = identity(store);
 const { watch, stream, get } = marketPool();
 const search = scanner(store.db);
@@ -109,6 +110,7 @@ function sync() {
   emit({ coins, now: Date.now() });
 }
 store.expire(Date.now());
+await store.flush?.();
 sync();
 setInterval(() => {
   const t = Date.now();

@@ -1,12 +1,12 @@
+import { schema } from "./schema.js";
 import { DatabaseSync } from "node:sqlite";
 import { TTL, INTERVAL } from "../shared/market.js";
 import { averageImbalance } from "../modules/orderbook/book.js";
 
 export function storage(path) {
   const db = new DatabaseSync(path);
-  db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;
- CREATE TABLE IF NOT EXISTS coins(s TEXT PRIMARY KEY,x REAL,y REAL,expires INTEGER);
- CREATE TABLE IF NOT EXISTS history(s TEXT REFERENCES coins(s) ON DELETE CASCADE,slot INTEGER,t INTEGER,body TEXT,PRIMARY KEY(s,slot));`);
+  db.exec("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;");
+  db.exec(schema.book);
   const sql = (q) => db.prepare(q);
   return {
     db,

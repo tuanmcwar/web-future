@@ -1,3 +1,4 @@
+import { schema } from "../../database/schema.js";
 import { request } from "../../exchanges/binance/feed.js";
 import { universe } from "../search/scan.js";
 import { subscribe } from "../../exchanges/binance/kline-stream.js";
@@ -17,8 +18,7 @@ export function basis(
 ) {
   const db = store.db,
     sql = (q) => db.prepare(q);
-  db.exec(`CREATE TABLE IF NOT EXISTS basis_settings(kind TEXT PRIMARY KEY,body TEXT);
- CREATE TABLE IF NOT EXISTS basis_hits(kind TEXT,t INTEGER,s TEXT,body TEXT,chart TEXT,PRIMARY KEY(kind,t,s));`);
+  db.exec(schema.basis);
   const rules = { ...defaults };
   for (const x of sql("SELECT * FROM basis_settings").all())
     rules[x.kind] = JSON.parse(x.body);

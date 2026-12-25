@@ -1,3 +1,4 @@
+import { schema } from "../../database/schema.js";
 import { request } from "../../exchanges/binance/feed.js";
 import { universe } from "../search/scan.js";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -17,8 +18,7 @@ export function priceAlerts(
   } = {},
 ) {
   const stmt = (q) => db.prepare(q);
-  db.exec(`CREATE TABLE IF NOT EXISTS price_rule(id INTEGER PRIMARY KEY,body TEXT);
- CREATE TABLE IF NOT EXISTS price_hits(t INTEGER,s TEXT,body TEXT,PRIMARY KEY(t,s));`);
+  db.exec(schema.price);
   if (
     !stmt("PRAGMA table_info(price_hits)")
       .all()

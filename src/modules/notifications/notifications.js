@@ -1,3 +1,4 @@
+import { schema } from "../../database/schema.js";
 import {
   kinds,
   validateDisplay,
@@ -10,8 +11,7 @@ import { message } from "./message.js";
 export function notifications(db, emit, post = fetch) {
   const sql = (q) => db.prepare(q);
   // Connection-local triggers capture only new, committed signals, never previous history.
-  db.exec(`CREATE TABLE IF NOT EXISTS notify_config(id INTEGER PRIMARY KEY, body TEXT);
-    CREATE TABLE IF NOT EXISTS notify_queue(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT,t INTEGER,s TEXT,frame TEXT,body TEXT,web INTEGER,tg INTEGER,tries INTEGER DEFAULT 0,due INTEGER DEFAULT 0,UNIQUE(kind,t,s,frame));`);
+  db.exec(schema.notice);
   let config = JSON.parse(
     sql("SELECT body FROM notify_config WHERE id=1").get()?.body ?? "null",
   ) || { enabled: false, web: true, token: "", channel: "", candles: 30 };

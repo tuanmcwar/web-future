@@ -116,8 +116,6 @@ export function identity(store) {
     if (!u) throw Error("Tài khoản chưa sẵn sàng");
     let s = lookup(req, ctx, true);
     if (op === "login") {
-      if (u.initial && !ctx.local)
-        throw Error("Cần đổi mật khẩu trên máy chủ trước.");
       await verify(req, u, input.password, input.username);
       s = create(req, res, ctx, u, input.remember === true);
     }

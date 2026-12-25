@@ -1,4 +1,6 @@
-# Future 3.1.0
+# Future 3.2.0
+
+**Railway không cần Volume** khi dùng Turso. Xem [hướng dẫn Turso](TURSO.md) trước khi deploy, nhất là khi cần chuyển dữ liệu từ SQLite. Các ghi chú về Volume ở phiên bản cũ chỉ áp dụng khi lưu SQLite trên đĩa.
 
 Theo dõi sổ lệnh Binance USDⓈ-M Perpetual bằng USDT. Không cần API Key. Ứng dụng chỉ đọc dữ liệu công khai, không đặt lệnh.
 
@@ -10,20 +12,20 @@ Theo dõi sổ lệnh Binance USDⓈ-M Perpetual bằng USDT. Không cần API K
 - Khi mở chi tiết, các thẻ được giữ nguyên tọa độ. Đóng bảng bằng nút × hoặc Esc để trở về vị trí và mức zoom ban đầu. Muốn kéo di chuyển các thẻ, hãy đóng bảng chi tiết trước.
 - Bản 3.1 dùng chiều rộng mặc định mới cho Order Book. Kéo cạnh trái để lưu chiều rộng riêng trên trình duyệt này. Nhấp đúp cạnh trái để trở về chế độ tự động. Các cài đặt chiều rộng của Basis và Tìm kiếm vẫn giữ nguyên.
 
-## Nâng cấp từ 3.0.0 hoặc 2.1.3
+## Nâng cấp SQLite cục bộ từ 3.1.0 hoặc cũ hơn
 
 1. Dừng máy chủ cũ bằng Ctrl+C. Sao lưu cả thư mục `data` sau khi máy chủ đã dừng.
 2. Giải nén bản mới vào một thư mục riêng để dễ quay lại bản cũ. Nếu trước đây dùng đường dẫn mặc định, sao chép thư mục `data` cũ vào cạnh `server.js` mới. Nếu đã đặt `DATA_DIR`, giữ đường dẫn đến đúng thư mục dữ liệu cũ. Với Railway, giữ nguyên Volume gắn ở `/data`.
 3. Mở Terminal trong thư mục có `package.json`. Chạy `npm ci` rồi `npm start` bằng Node.js 24. Trên Windows có thể mở `START-WINDOWS.bat`. Nếu dùng Task Scheduler, cập nhật thư mục khởi chạy khi đổi vị trí dự án.
 4. Mở lại đúng địa chỉ và cổng cũ, nhấn Ctrl+F5 và kiểm tra danh sách coin, lịch sử, cài đặt. Tránh chạy hai máy chủ cùng ghi vào một kho dữ liệu.
 
-Bản 3.1.0 giữ đường dẫn SQLite, cấu trúc tài khoản và các điều kiện quét. Các tệp trong `public` đã được build. Chỉ cần chạy `npm run build` sau khi sửa giao diện. Với bản 3.1.0, ưu tiên hướng dẫn nâng cấp này khi đọc ghi chú của các phiên bản cũ bên dưới.
+Bản 3.2.0 giữ đường dẫn SQLite, cấu trúc tài khoản và các điều kiện quét. Các tệp trong `public` đã được build. Chỉ cần chạy `npm run build` sau khi sửa giao diện. Với bản 3.2.0, ưu tiên hướng dẫn nâng cấp này khi đọc ghi chú của các phiên bản cũ bên dưới.
 
 Order Book giữ nền rõ khi mở chi tiết. Basis và Tìm kiếm giữ lớp nền mờ 5px. Các bảng vẫn kéo được bằng cạnh trái, nhấp đúp để đặt lại.
 
 ## Đăng nhập Future B+
 
-- Chạy bằng Node.js 24 trở lên. Bản B+ có một tài khoản Administrator. Lần đầu tại http://localhost:3000 dùng tên đăng nhập `admin` và mật khẩu `admin`. Mật khẩu ban đầu chỉ dùng được trên máy chạy ứng dụng. Vào **Cài đặt → Bảo mật** để đổi ngay. Không có chức năng đăng ký.
+- Chạy bằng Node.js 24 trở lên. Bản B+ có một tài khoản Administrator. Lần đầu tại http://localhost:3000 dùng tên đăng nhập `admin` và mật khẩu `admin`. Nếu chưa đặt INITIAL_ADMIN_PASSWORD, mật khẩu mặc định cũng dùng được qua HTTPS. Hãy đặt mật khẩu riêng trước khi công khai. Vào **Cài đặt → Bảo mật** để đổi ngay. Không có chức năng đăng ký.
 - Nếu đang dùng bản 1.14.0, dừng server cũ và sao lưu nguyên thư mục data. Giải nén đè code mới vào thư mục có server.js. Không xóa data. Nếu dùng DATA_DIR riêng, giữ đúng đường dẫn cũ. Sau khi nâng cấp, chương trình vẫn áp dụng quy tắc hết hạn coin 12 giờ và dọn lịch sử cảnh báo 7 ngày.
 - Cài đặt → Tài khoản cho phép đổi tên hiển thị. Tên đăng nhập admin, quyền và ID chỉ đọc.
 - Cài đặt → Bảo mật cho phép chọn ghi nhớ 7, 30 hoặc 90 ngày. Mặc định 30, áp dụng khi đăng nhập lần sau và đánh dấu Ghi nhớ. Nếu bỏ đánh dấu, cookie theo phiên trình duyệt, tối đa 12 giờ. Mỗi hồ sơ trình duyệt có một phiên, có thể dùng đồng thời. Tên thiết bị được suy ra từ trình duyệt.
@@ -126,10 +128,8 @@ Mặc định Future chỉ cho phép truy cập nội bộ. Để chạy từ xa
 
 1. Tạo repo GitHub. Đưa **nội dung bên trong** thư mục giải nén lên nhánh main. Dockerfile, package.json, package-lock.json, server.js và các thư mục src, scripts, tests, public phải nằm ngay tại gốc repo. Không tải nguyên file ZIP, node_modules hoặc data lên Git.
 2. Trên Railway, tạo project từ GitHub Repo và chọn repo. Nếu Railway hỏi thư mục gốc, chọn thư mục có Dockerfile. Dockerfile đã cài Node 24, build React và khởi động server. Để trống phần ghi đè lệnh build và start.
-3. Trong project, tạo **Volume** gắn vào đúng service của dashboard. Đặt Mount Path chính xác là **/data**. Dockerfile đã đặt DATA_DIR=/data. Gắn Volume trước khi thêm coin. Chạy một replica, tắt chế độ ngủ tự động nếu đang bật.
-4. Deploy và xem log. Khi thấy Future và SQLite: /data, vào Settings → Networking → Public Networking → Generate Domain. Dùng cổng PORT do Railway cấp. Để tự chọn cổng, đặt PORT=3000 trong Variables rồi chọn target port 3000. Không cần token Telegram hay khóa Binance.
-5. Cấu hình PUBLIC_ORIGIN như trên. Nếu chưa đổi mật khẩu, dùng terminal tương tác của máy chủ với đúng Volume và chạy npm run reset-password trước khi đăng nhập từ xa. Mở tên miền và kiểm tra trạng thái. Đường dẫn /health chỉ kiểm tra server đang chạy. Xem chữ Live trên từng thẻ để kiểm tra WebSocket.
-6. Khi cập nhật code, push lên cùng nhánh đã kết nối. Giữ nguyên service, Volume và đường dẫn /data. Không xóa Volume. Redeploy không đặt lại hạn 12h. Nếu chạy cả Windows và Railway, mỗi nơi có danh sách và lịch sử riêng.
+3. Nếu dùng Turso, xem [TURSO.md](TURSO.md) để cấu hình biến môi trường, nhập dữ liệu và kiểm tra hoạt động. Nếu dùng SQLite trên Railway, chọn DATABASE_TYPE=sqlite và duy trì Volume ở /data.
+4. Cấu hình PUBLIC_ORIGIN bằng đúng địa chỉ HTTPS công khai. Dùng cổng PORT của Railway. Chạy một replica. Kiểm tra /health và trạng thái Live của từng thẻ sau khi đăng nhập.
 
 Tài liệu [Railway Volumes](https://docs.railway.com/volumes) và [Binance Futures](https://developers.binance.com/en/docs/catalog).
 

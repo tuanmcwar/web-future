@@ -138,13 +138,15 @@ test("Chỉ cho phép tự đăng nhập nội bộ, đăng xuất không tự v
   const z = client();
   z.socket.remoteAddress = "192.168.1.7";
   assert(!access(z));
-  await assert.rejects(
-    auth.handle(
-      z,
-      {},
-      { local: false, name: "remote" },
-      { ...login, op: "login" },
-    ),
+  assert(
+    (
+      await auth.handle(
+        z,
+        { setHeader() {} },
+        { local: false, name: "remote" },
+        { ...login, op: "login" },
+      )
+    ).signedIn,
   );
 });
 test("Sổ lệnh dùng chung một nguồn đến khi không còn người theo dõi", () => {
@@ -182,6 +184,10 @@ test("HTTP bảo vệ API, SSE và thao tác ghi, máy chủ vẫn hoạt độn
     {
       env: {
         ...process.env,
+        DATABASE_TYPE: "sqlite",
+        TURSO_AUTH_TOKEN: "",
+        TURSO_DATABASE_URL: "",
+        INITIAL_ADMIN_PASSWORD: "",
         DATA_DIR: dir,
         HOST: "127.0.0.1",
         PORT: "0",

@@ -1,3 +1,4 @@
+import { schema } from "./schema.js";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 import { storage } from "./storage.js";
@@ -12,9 +13,10 @@ export function ownerStore(dir, userId) {
   const store = storage(
     join(dir, userId === 1 ? "depth.sqlite" : "user-" + userId + ".sqlite"),
   );
-  store.db.exec(
-    "CREATE TABLE IF NOT EXISTS workspace_owner(singleton INTEGER PRIMARY KEY CHECK(singleton=1), user_id INTEGER UNIQUE NOT NULL)",
-  );
+  return assignOwner(store, userId);
+}
+export function assignOwner(store, userId) {
+  store.db.exec(schema.owner);
   store.db
     .prepare("INSERT OR IGNORE INTO workspace_owner VALUES(1,?)")
     .run(userId);

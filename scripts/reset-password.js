@@ -10,9 +10,14 @@ import {
 } from "../src/modules/account/passwords.js";
 
 const path = join(dataDir(), "depth.sqlite");
-let db, rl;
+import {
+  databaseType,
+  tursoClient,
+  cloudStore,
+} from "../src/database/turso.js";
+let db, rl, cloud;
 try {
-  if (!existsSync(path))
+  if (databaseType() === "sqlite" && !existsSync(path))
     throw Error(
       "Không tìm thấy " +
         path +
@@ -20,13 +25,15 @@ try {
     );
   if (!process.stdin.isTTY)
     throw Error("Hãy chạy lệnh trong cửa sổ terminal tương tác.");
-  db = new DatabaseSync(path);
+  if (databaseType() === "turso")
+    cloud = await cloudStore(tursoClient(), { existingOnly: true });
+  db = cloud?.db ?? new DatabaseSync(path);
   initIdentity(db);
   const u = db
     .prepare("SELECT username,hash FROM users WHERE user_id=1 AND role='admin'")
     .get();
   if (!u) throw Error("Không tìm thấy Admin");
-  console.log("Future · " + path + " · " + u.username);
+  console.log("Future · " + (cloud ? "Turso" : path) + " · " + u.username);
   rl = createInterface({
     input: process.stdin,
     output: new Writable({
@@ -45,6 +52,7 @@ try {
   process.stdout.write("\nNhập lại mật khẩu ");
   if (p !== (await rl.question(""))) throw Error("Hai mật khẩu khác nhau.");
   await replacePassword(db, 1, p, u.hash);
+  await cloud?.flush();
   console.log(
     "\nĐã đổi mật khẩu, bật đăng nhập localhost và thu hồi mọi phiên.",
   );
@@ -53,5 +61,6 @@ try {
   process.exitCode = 1;
 } finally {
   rl?.close();
-  db?.close();
+  if (cloud) cloud.close();
+  else db?.close();
 }
