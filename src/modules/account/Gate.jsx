@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { AccountOptions } from "../../client/AccountOptions.jsx";
 import { selectOwner } from "../../client/preferences.js";
 import { Account, post } from "./session.js";
 import { Secret } from "./Secret.jsx";
@@ -50,7 +51,11 @@ export function Gate({ children }) {
   }, [user?.signedIn]);
   if (user?.signedIn)
     return (
-      <Account.Provider value={{ user, run }}>{children}</Account.Provider>
+      <Account.Provider value={{ user, run }}>
+        <AccountOptions key={user.id} snapshot={user.options}>
+          {children}
+        </AccountOptions>
+      </Account.Provider>
     );
   async function login(e) {
     e.preventDefault();

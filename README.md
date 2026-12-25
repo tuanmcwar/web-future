@@ -1,4 +1,12 @@
-# Future 3.2.0
+# Future 3.3.0
+
+## Cập nhật từ 3.2.0
+
+- Giữ nguyên biến môi trường và database hiện tại. Khi khởi động, Future tự tạo bảng user_preferences nếu chưa có. Không chạy lại công cụ nhập dữ liệu khi đã dùng Turso.
+- Admin có thể cấu hình thông báo Telegram và Web trên tên miền HTTPS đã cấu hình. Nếu vẫn dùng admin/admin, hãy đổi mật khẩu trước khi cập nhật để tránh người khác đổi kênh nhận tin.
+- Top 5/10, khung Long/Short và bộ lọc Tìm kiếm lưu theo tài khoản. Khi tài khoản chưa có một tùy chọn, trình duyệt có giá trị cũ sẽ bổ sung lần đầu. Hãy mở thiết bị có cài đặt muốn giữ trước. Các thiết bị trên cùng máy chủ cập nhật khi đăng nhập, tải lại hoặc kiểm tra phiên sau khoảng 30 giây.
+- Chiều rộng bảng, thu gọn sidebar và vị trí khung nhìn vẫn riêng theo trình duyệt. Ghi nhớ đăng nhập giữ nguyên 7, 30 hoặc 90 ngày trên từng thiết bị.
+
 
 **Railway không cần Volume** khi dùng Turso. Xem [hướng dẫn Turso](TURSO.md) trước khi deploy, nhất là khi cần chuyển dữ liệu từ SQLite. Các ghi chú về Volume ở phiên bản cũ chỉ áp dụng khi lưu SQLite trên đĩa.
 
@@ -43,13 +51,13 @@ Order Book giữ nền rõ khi mở chi tiết. Basis và Tìm kiếm giữ lớ
  
 ### Kết nối Telegram
 
-1. Trên máy đang chạy server, mở http://localhost:3000 → Cài đặt. Trang thiết lập Telegram chỉ nhận yêu cầu qua localhost. Khi chạy cá nhân, hãy giữ máy chủ ở địa chỉ mặc định 127.0.0.1.
+1. Đăng nhập Admin trên localhost hoặc tên miền HTTPS rồi mở Cài đặt → Thông báo → Telegram.
 2. Tạo bot với @BotFather qua /newbot. Thêm bot làm quản trị viên kênh và cấp quyền đăng bài.
 3. Nhập Bot Token và @username của kênh công khai hoặc ID dạng -100… của kênh riêng. Chọn số nến 20, 30, 50 hoặc 100. Mặc định 30.
 4. Lưu cài đặt, bấm **Gửi thử**. Sau khi nhận tin, bật Telegram và lưu lại. Thông báo nổi trên web bật riêng. Không có MP3 hay thông báo Windows.
 5. Bot gửi một tin cho từng mã và từng loại tín hiệu mới, gồm giá, đảo chiều BUY, đảo chiều SELL, Basis Pump và Basis Recovery. Recovery dùng ảnh kết thúc tại tín hiệu, có thể ít nến hơn nếu lịch sử ngắn. Hai nút sao chép mã thường và mã có .P.
 6. Có thể đóng trình duyệt. Cần giữ máy thức, Node.js chạy và có mạng. Khi tắt Telegram, các tin đang đợi sẽ tạm dừng, tín hiệu mới chỉ lưu lịch sử và thông báo web nếu bật. Khi bật lại, tin đang chờ tiếp tục gửi. Tin lỗi được thử lại có giãn cách. Khi mất phản hồi sau lúc Telegram nhận tin, lần thử lại có thể tạo bản trùng.
-7. Token lưu dạng văn bản trong data/depth.sqlite, không trả về giao diện. Không chia sẻ thư mục data hoặc bản sao có token. Chỉ nhập token trên máy của bạn.
+7. Token lưu dạng văn bản trong database đang dùng, không trả về giao diện. Không chia sẻ thư mục data hoặc bản sao có token. Chỉ nhập token trên máy của bạn.
 8. Nhấp vào thông báo nổi để mở nhóm tín hiệu. Bảng Long/Short in đậm từng bên trên 60%. Hai nút Đến tín hiệu và Về mới nhất ở trước dòng mốc tín hiệu.
 
 ## Basis → Data
@@ -124,7 +132,7 @@ npm.cmd start
 
 ## 3. Railway chạy liên tục
 
-Mặc định Future chỉ cho phép truy cập nội bộ. Để chạy từ xa, cần HTTPS qua reverse proxy tin cậy. Chỉ cho phép proxy truy cập cổng Node, giữ nguyên Host và đặt X-Forwarded-Proto thành https. Đặt PUBLIC_ORIGIN bằng đúng địa chỉ công khai dạng https://ten-mien, không thêm dấu / cuối. Khi có PUBLIC_ORIGIN, chế độ localhost và việc chỉnh Telegram/Web trên giao diện bị vô hiệu hóa. Dịch vụ vẫn dùng cấu hình thông báo đã lưu. Không công khai máy chủ còn mật khẩu ban đầu.
+Mặc định Future chỉ cho phép truy cập nội bộ. Để chạy từ xa, cần HTTPS qua reverse proxy tin cậy. Chỉ cho phép proxy truy cập cổng Node, giữ nguyên Host và đặt X-Forwarded-Proto thành https. Đặt PUBLIC_ORIGIN bằng đúng địa chỉ công khai dạng https://ten-mien, không thêm dấu / cuối. Khi đặt PUBLIC_ORIGIN, cần truy cập qua đúng tên miền HTTPS. Admin có thể xem cấu hình, lưu và gửi thử Telegram. Không công khai máy chủ còn mật khẩu ban đầu.
 
 1. Tạo repo GitHub. Đưa **nội dung bên trong** thư mục giải nén lên nhánh main. Dockerfile, package.json, package-lock.json, server.js và các thư mục src, scripts, tests, public phải nằm ngay tại gốc repo. Không tải nguyên file ZIP, node_modules hoặc data lên Git.
 2. Trên Railway, tạo project từ GitHub Repo và chọn repo. Nếu Railway hỏi thư mục gốc, chọn thư mục có Dockerfile. Dockerfile đã cài Node 24, build React và khởi động server. Để trống phần ghi đè lệnh build và start.
@@ -199,7 +207,7 @@ Bấm một coin, chọn **Long/Short**, sau đó chọn 5m, 15m, 30m, 1H hoặc
 2. Chọn các dòng cần lọc. Mặc định cả ba dòng LONG > 55% và AND. Đổi từng dòng thành LONG hoặc SHORT với >, ≥, < hoặc ≤ và nhập từ 0 đến 100. Giá trị đúng 55% không qua điều kiện > 55%. AND yêu cầu đủ các điều kiện đã bật. OR yêu cầu ít nhất một điều kiện đúng. Đặt lại chỉ đặt lại bộ lọc.
 3. Bấm Tìm kiếm. Server cố định mốc đã chọn cho toàn bộ lượt quét. Có thể chuyển trang hoặc đóng trình duyệt. Giữ server chạy. Một server chỉ chạy một lượt tại một thời điểm. Nút Dừng quét giữ nguyên kết quả trước. Nếu server khởi động lại khi đang quét, cần bấm tìm lại.
 4. Bấm tên cột để sắp xếp theo tỷ lệ của hướng đã chọn ở lần quét đó. Xanh là Long, đỏ là Short. Số in đậm và gạch chân đạt điều kiện. Bấm mã để mở tối đa 30 mốc lịch sử Long/Short tới kỳ đã chọn. Bấm ＋ để theo dõi 12 giờ trong Order Book. Dấu ✓ cho biết mã đã có. Trên điện thoại, cuộn ngang bảng để xem hết các cột.
-5. Trình duyệt giữ bộ lọc. SQLite lưu kết quả hoàn tất gần nhất ở bảng last_search, độc lập với thời hạn 12 giờ của coin. Khi có kết quả mới, bảng này được thay thế, kể cả khi quét thành công nhưng không có mã đạt. Nếu tất cả mã thiếu dữ liệu, server giữ kết quả trước. Kết quả đã lưu luôn có mốc và điều kiện riêng. Trang dùng chung không đăng nhập nên mọi người có quyền truy cập đều có thể bấm tìm hoặc dừng.
+5. Tài khoản giữ bộ lọc. Database lưu kết quả hoàn tất gần nhất ở bảng last_search, độc lập với thời hạn 12 giờ của coin. Khi có kết quả mới, bảng này được thay thế, kể cả khi quét thành công nhưng không có mã đạt. Nếu tất cả mã thiếu dữ liệu, server giữ kết quả trước. Kết quả đã lưu luôn có mốc và điều kiện riêng.
 
 ### Tốc độ và dữ liệu thiếu
 

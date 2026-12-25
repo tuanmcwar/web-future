@@ -1,4 +1,4 @@
-import { preferences } from "../../client/preferences.js";
+import { useOption } from "../../client/AccountOptions.jsx";
 import React, { useState, useEffect } from "react";
 import { clock } from "./format.js";
 import { Flow } from "./Flow.jsx";
@@ -73,10 +73,7 @@ function Panel({ s, kind, interval }) {
   );
 }
 export default React.memo(function Analytics({ s, kind }) {
-  const [frame, select] = useState(() => {
-    const v = preferences.getItem("depthFrame");
-    return frames.includes(v) ? v : "15m";
-  });
+  const [frame, select] = useOption("depthFrame", "15m");
   return (
     <div className="analysis">
       <div className="wall-filter">
@@ -86,7 +83,6 @@ export default React.memo(function Analytics({ s, kind }) {
               key={f}
               aria-pressed={frame === f}
               onClick={() => {
-                preferences.setItem("depthFrame", f);
                 select(f);
               }}
             >

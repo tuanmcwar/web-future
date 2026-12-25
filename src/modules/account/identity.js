@@ -9,11 +9,13 @@ import {
   initIdentity,
   replacePassword,
 } from "./passwords.js";
+import { accountOptions } from "./options.js";
 import { device } from "./access.js";
 
 export function identity(store) {
   const { db, userId } = store;
   initIdentity(db);
+  const options = accountOptions(db, userId);
   const sql = (q) => db.prepare(q);
   const account = () =>
     sql("SELECT * FROM users WHERE user_id=? AND role='admin'").get(userId);
@@ -94,6 +96,7 @@ export function identity(store) {
   function info(u, s, ctx) {
     return {
       signedIn: true,
+      options: options.read(),
       id: userId,
       username: u.username,
       display: u.display_name,
@@ -192,5 +195,11 @@ export function identity(store) {
     for (const [key, a] of attempts)
       if (a.until < Date.now()) attempts.delete(key);
   }
-  return { handle, lookup, clean };
+  return {
+    handle,
+    lookup,
+    clean,
+    options,
+    isAdmin: (session) => session?.user_id === userId && !!account(),
+  };
 }

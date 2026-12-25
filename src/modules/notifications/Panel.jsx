@@ -161,8 +161,8 @@ function Panel({ scope, active }) {
             </label>
           </div>
           <p>
-            Thêm bot làm quản trị viên có quyền đăng bài. Token lưu trong SQLite
-            trên máy chủ. Giữ kín thư mục data.
+            Thêm bot làm quản trị viên có quyền đăng bài. Token được lưu trong
+            cơ sở dữ liệu. Giữ kín token và bản sao lưu.
           </p>
           {draft.channel.trim() !== state.channel &&
             state.pending + state.failed > 0 && (

@@ -1,17 +1,11 @@
-import { preferences } from "../../client/preferences.js";
+import { useOption } from "../../client/AccountOptions.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { names, intervals, defaults, boundary, criteria } from "./filter.js";
-import { local, vn, signs, savedKey, json } from "./criteria.js";
+import { local, vn, signs, json } from "./criteria.js";
 import { Results } from "./Results.jsx";
 
 export default function Search(props) {
-  const [f, set] = useState(() => {
-    try {
-      return JSON.parse(preferences.getItem(savedKey)) || defaults();
-    } catch {
-      return defaults();
-    }
-  });
+  const [f, set] = useOption("search", defaults());
   const [state, update] = useState({}),
     [error, fail] = useState(""),
     [pending, wait] = useState(false),
@@ -58,9 +52,6 @@ export default function Search(props) {
     const t = setTimeout(() => sync(), job?.running ? 1400 : 12000);
     return () => clearTimeout(t);
   }, [state, pending, error]);
-  useEffect(() => {
-    preferences.setItem(savedKey, JSON.stringify(f));
-  }, [f]);
   const last = boundary(f.frame, now);
   const change = (x) => {
     set({ ...f, ...x });

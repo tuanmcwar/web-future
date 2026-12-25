@@ -182,9 +182,11 @@ const server = createServer(async (req, res) => {
       return reply({}, 404);
     const input = await readPayload(req);
     if (!valid()) return reply({}, 401);
+    if (input.op === "saveOptions")
+      return reply(auth.options.update(input.patch, input.seed === true));
     if (["noticeView", "noticeSave", "noticeTest"].includes(input.op)) {
-      if (!ctx.local)
-        return reply({ error: "Chỉ cấu hình thông báo trên localhost" }, 403);
+      if (!auth.isAdmin(session))
+        return reply({ error: "Chỉ Admin được cấu hình thông báo." }, 403);
       if (input.op === "noticeSave") notices.configure(input.rule);
       if (input.op === "noticeTest") await notices.test();
       return reply(notices.view());

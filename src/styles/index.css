@@ -28,3 +28,18 @@
 @import "../modules/orderbook/delete.css";
 @import "./drawer.css";
 @import "../modules/orderbook/coin-picker.css";
+
+.option-error {
+  position: fixed;
+  z-index: 9999;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  padding: 10px 14px;
+  border: 1px solid #c25a78;
+  background: #261622;
+  color: #ffd4df;
+  border-radius: 10px;
+}

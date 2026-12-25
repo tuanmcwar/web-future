@@ -147,3 +147,46 @@ test("SQLite migration verifies rows, rejects reuse and incomplete imports", asy
   await dest.execute("UPDATE future_state SET ready=0");
   await assert.rejects(cloudStore(dest), /đầy đủ/);
 });
+
+test("3.2.0 upgrade preserves sessions and syncs only account options", async (t) => {
+  const c = remote(t),
+    old = await cloudStore(c);
+  old.add("ETHUSDT", 1, 2, Date.now());
+  old.db
+    .prepare("INSERT INTO sessions VALUES(?,?,?,?,?,?,?,?)")
+    .run(
+      "test",
+      1,
+      "digest",
+      "Desktop",
+      Date.now(),
+      Date.now() + 86400000,
+      0,
+      0,
+    );
+  await old.flush();
+  await c.execute("DROP TABLE user_preferences");
+  const next = await cloudStore(c);
+  const { options } = identity(next);
+  options.update({ wallTop: 10, depthFrame: "4h" });
+  options.update({ wallTop: 5 }, true);
+  assert.throws(() => options.update({ rail: "mini" }));
+  assert.throws(() => options.update({ wallTop: 5, depthFrame: "7h" }));
+  assert.throws(() => options.update({ search: { rules: [] } }));
+  await next.flush();
+  const reloaded = await cloudStore(c);
+  assert.deepEqual(identity(reloaded).options.read(), {
+    version: 1,
+    values: { wallTop: 10, depthFrame: "4h" },
+  });
+  assert.equal(reloaded.list()[0].s, "ETHUSDT");
+  assert.equal(reloaded.db.prepare("SELECT id FROM sessions").get().id, "test");
+});
+
+test("legacy SQLite import without user_preferences", async (t) => {
+  const s = await cloudStore(remote(t)),
+    dest = remote(t);
+  s.db.exec("DROP TABLE user_preferences");
+  assert.equal(await migrate(s.db, dest), 2);
+  assert.equal(identity(await cloudStore(dest)).options.read().version, 0);
+});

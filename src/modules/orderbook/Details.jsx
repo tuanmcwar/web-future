@@ -1,6 +1,6 @@
 import { CoinPicker } from "./CoinPicker.jsx";
 import Volume from "../volume/Volume.jsx";
-import { preferences } from "../../client/preferences.js";
+import { useOption } from "../../client/AccountOptions.jsx";
 import Drawer from "../../client/components/drawer.jsx";
 import Copy from "../../client/components/copy.jsx";
 import Analytics from "../analytics/Analytics.jsx";
@@ -13,9 +13,7 @@ import { History } from "./History.jsx";
 
 function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
   const [tab, setTab] = useState(0);
-  const [top, setTop] = useState(() =>
-    preferences.getItem("wallTop") === "10" ? 10 : 5,
-  );
+  const [top, setTop] = useOption("wallTop", 5);
   const { ticks, online } = useContext(Context);
   const s = coin.id;
   return (
@@ -98,7 +96,6 @@ function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
                     aria-pressed={top === n}
                     onClick={() => {
                       setTop(n);
-                      preferences.setItem("wallTop", String(n));
                     }}
                   >
                     Top {n}

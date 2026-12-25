@@ -183,6 +183,8 @@ export async function cloudStore(
     if (before?.ready !== 1)
       throw Error("Dữ liệu Turso chưa được nhập đầy đủ.");
     revision = before.revision;
+    // 3.2.0 databases already have user accounts and sessions.
+    await client.execute(schema.options);
     await restore(client, db, tables);
     if ((await state(client))?.revision !== revision)
       throw Error("Dữ liệu thay đổi khi tải. Hãy khởi động lại Future.");
@@ -264,7 +266,16 @@ export async function migrate(source, client) {
     if (!(await isFresh(client))) throw Error("Chỉ nhập vào Turso trống.");
     source.exec("BEGIN");
     try {
-      for (const t of tables)
+      for (const t of tables) {
+        if (
+          t.name === "user_preferences" &&
+          !source
+            .prepare(
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_preferences'",
+            )
+            .get()
+        )
+          continue;
         insertRows(
           db,
           t,
@@ -272,6 +283,7 @@ export async function migrate(source, client) {
             .prepare("SELECT " + t.cols + " FROM " + t.name + " ORDER BY rowid")
             .iterate(),
         );
+      }
     } finally {
       source.exec("ROLLBACK");
     }

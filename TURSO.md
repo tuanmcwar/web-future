@@ -1,4 +1,8 @@
-# Future 3.2.0 trên Railway với Turso
+# Future 3.3.0 trên Railway với Turso
+
+## Nâng cấp từ Turso 3.2.0
+
+Giữ nguyên database, token và PUBLIC_ORIGIN. Bảng user_preferences được bổ sung tự động để lưu Top 5/10, khung Long/Short và bộ lọc Tìm kiếm. Không nhập lại SQLite. Đổi mật khẩu admin mặc định trước khi mở quyền cấu hình Telegram và Web từ xa.
 
 ## Trước khi deploy
 
@@ -26,7 +30,7 @@ Nếu cần giữ dữ liệu hiện tại, hãy sao lưu và hoàn thành phầ
 Chỉ dùng nếu muốn giữ dữ liệu cũ. Nếu khởi động app với Turso trống trước, Future sẽ tạo tài khoản mới. Công cụ nhập sẽ từ chối ghi đè.
 
 1. Tạo bản sao SQLite nhất quán của depth.sqlite. Nếu chạy trên Windows, dừng ứng dụng trước, sao chép cả thư mục data gồm cả các tệp -wal và -shm nếu có. Nếu chỉ có bản đang chạy trên Railway, hãy lấy bản sao lưu SQLite ra ngoài trước khi triển khai mới. Không đưa thư mục data lên Git.
-2. Trên máy có bản sao, giải nén Future 3.2.0, cài Node.js 24 và chạy npm ci trong thư mục có package.json.
+2. Trên máy có bản sao, giải nén Future 3.3.0, cài Node.js 24 và chạy npm ci trong thư mục có package.json.
 3. Tạo tệp .env.turso ở đó, mỗi dòng là một biến. Thay cả hai giá trị mẫu. Tệp này chỉ dùng cho lệnh nhập dưới đây.
 
 ```dotenv
@@ -46,7 +50,7 @@ Nếu đã khai báo hai biến trong terminal, có thể dùng `npm run migrate
 
 ## Vận hành
 
-- Turso giữ các bảng chính của Admin ID 1. Gồm tài khoản, phiên, coin, lịch sử, cảnh báo, hàng đợi thông báo, cấu hình và kết quả tìm kiếm gần nhất. Tùy chọn riêng của trình duyệt vẫn nằm trên từng thiết bị. Quy tắc hết hạn coin và lịch sử giữ nguyên. Token Telegram trong cấu hình là dữ liệu nhạy cảm.
+- Turso giữ các bảng chính của Admin ID 1. Gồm tài khoản, phiên, coin, lịch sử, cảnh báo, hàng đợi thông báo, cấu hình và kết quả tìm kiếm gần nhất. Chiều rộng bảng, trạng thái sidebar và khung nhìn vẫn nằm trên từng thiết bị. Quy tắc hết hạn coin và lịch sử giữ nguyên. Token Telegram trong cấu hình là dữ liệu nhạy cảm.
 - Future tải dữ liệu vào SQLite trong RAM khi khởi động. Bảng càng lớn thì khởi động càng lâu và dùng RAM càng nhiều. Không sửa trực tiếp bảng hoặc chạy thêm một máy chủ dùng chung database. Khi phát hiện tiến trình khác đã ghi, bản cũ dừng để tránh ghi đè.
 - Thao tác POST thành công chờ ghi xong. Dữ liệu quét nền được gom khoảng 2 giây một lần. Nếu kết nối lỗi, máy chủ thử lại và trả 503 khi đã phát hiện lỗi ghi. Thay đổi chưa đồng bộ có thể mất nếu tiến trình bị dừng đột ngột. /health phản ánh tình trạng lỗi ghi đã phát hiện, không tự truy vấn Turso mỗi lần.
 - Để đặt lại mật khẩu khi quên, dừng máy chủ đang ghi, chạy npm run reset-password ở terminal tương tác với cùng biến Turso rồi khởi động lại. Nếu dùng tệp biến trên máy cá nhân, chạy `node --env-file=.env.turso scripts/reset-password.js`. Thao tác này thu hồi mọi phiên.
