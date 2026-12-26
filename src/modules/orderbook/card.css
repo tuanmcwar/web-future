@@ -24,3 +24,33 @@
   line-height: 1.3;
   text-align: right;
 }
+article .source-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+  align-items: center;
+}
+.source-tags span {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  font-size: 12px;
+  letter-spacing: 0.25px;
+  line-height: 16px;
+  border-radius: 6px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+}
+.source-tags .source-basis {
+  color: #59bbff;
+  background: #52b9ff19;
+}
+.source-tags .source-pump {
+  color: #60e980;
+  background: #4ade8017;
+}
+.source-tags .source-manual {
+  color: #ccd1dc;
+  background: #cbd5e117;
+}

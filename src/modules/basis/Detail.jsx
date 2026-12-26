@@ -1,3 +1,4 @@
+import { PriceChart } from "../alerts/PriceChart.jsx";
 import Volume from "../volume/Volume.jsx";
 import BasisData from "./basis-data.jsx";
 import Drawer from "../../client/components/drawer.jsx";
@@ -8,6 +9,8 @@ import { Chart } from "./Chart.jsx";
 
 const tabs = ["Chart", "Data", "Volume"];
 function Detail({ hit, close, actions, coin, HistoryPanel }) {
+  const price = hit.kind === "price";
+  const title = price ? "Chi tiết biến động giá" : "Chi tiết Basis";
   const [tab, selectTab] = useState("Chart");
   const [live, mode] = useState(false),
     [view, setView] = useState({ count: 30, offset: 0 });
@@ -22,18 +25,14 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
   return (
     <>
       <Drawer
-        panel="basis"
+        panel={price ? "price" : "basis"}
         onBackdrop={close}
         className="past basis-detail"
         role="dialog"
-        aria-label="Chi tiết Basis"
+        aria-label={title}
       >
         <header className="row">
-          <div
-            role="tablist"
-            aria-label="Chi tiết Basis"
-            className="basis-subtabs"
-          >
+          <div role="tablist" aria-label={title} className="basis-subtabs">
             {tabs.map((name) => (
               <button
                 key={name}
@@ -87,7 +86,11 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
               {hit.s}
               <Copy s={hit.s} />
             </span>
-            <small>{titles[hit.kind]} · 15m</small>
+            <small>
+              {price
+                ? "Biến động giá · " + hit.frame
+                : titles[hit.kind] + " · 15m"}
+            </small>
             <time dateTime={new Date(hit.t).toISOString()}>
               Tín hiệu · {date(hit.t)} VN
             </time>
@@ -101,7 +104,8 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
               actions={actions}
             />
           )}
-          {tab === "Chart" && (
+          {tab === "Chart" && price && <PriceChart hit={hit} />}
+          {tab === "Chart" && !price && (
             <>
               {" "}
               <div className="row basis-tools">

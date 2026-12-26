@@ -86,12 +86,17 @@ function DepthEntry({ row, ...props }) {
     </tr>
   );
 }
-function Entry({ row, ...props }) {
+function Entry({ row, show, ...props }) {
   const { s, vol, change, buy, sell, dv } = row;
   return (
     <tr className="hit">
       <td>
-        <strong>{s}</strong>
+        <button
+          className="price-name"
+          onClick={() => show({ ...row, kind: "price" })}
+        >
+          {s}
+        </button>
         <Copy s={s} />
       </td>
       <td>

@@ -40,7 +40,7 @@ export function useMarketEvents(setNodes) {
                   id: c.s,
                   type: "coin",
                   position: { x: c.x, y: c.y },
-                  data: { expires: c.expires },
+                  data: { expires: c.expires, tags: c.tags },
                 };
           }),
         );

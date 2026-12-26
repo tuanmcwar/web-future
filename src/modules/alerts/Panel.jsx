@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { clock, day } from "./format.js";
 import { DepthEntry, Entry } from "./Entries.jsx";
 
-function Panel({ nodes, busy, addCoin, removeCoin, depth }) {
+function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
   const Row = depth ? DepthEntry : Entry;
   const [data, set] = useState(null),
     [form, edit] = useState(null),
@@ -230,17 +230,13 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth }) {
                       ? "● WebSocket đã kết nối"
                       : data.total
                         ? "● WebSocket đang kết nối · REST dự phòng"
-                        : "● Chưa theo dõi coin coin"}
+                        : "● Chưa theo dõi coin"}
                   </span>
                   <span>
                     {label(data.rule.frame)} · {data.connected}/{data.total}{" "}
                     coin đã đăng ký
                   </span>
-                  <span>
-                    {data.rule.frame === "1h"
-                      ? "Đóng nến · Tự thêm hoặc gia hạn 12 giờ"
-                      : "Chỉ báo khi đóng nến"}
-                  </span>
+                  <span>Đóng nến · Tự thêm hoặc gia hạn 12 giờ</span>
                 </>
               ) : (
                 <span>Đã tắt cảnh báo</span>
@@ -275,7 +271,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth }) {
             </div>
             {!depth && data.rows.some((r) => r.full) && (
               <div className="warn">
-                Có cảnh báo 1H chưa tự thêm được vì đã đủ 50 coin. Dùng nút +
+                Có cảnh báo giá chưa tự thêm được vì đã đủ 50 coin. Dùng nút +
                 sau khi có chỗ trống.
               </div>
             )}
@@ -385,6 +381,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth }) {
                               removeCoin={removeCoin}
                               key={row.s}
                               row={row}
+                              show={show}
                               added={nodes.some((x) => x.id === row.s)}
                               busy={busy}
                               addCoin={addCoin}

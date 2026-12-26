@@ -54,7 +54,7 @@ try {
   await replacePassword(db, 1, p, u.hash);
   await cloud?.flush();
   console.log(
-    "\nĐã đổi mật khẩu, bật đăng nhập localhost và thu hồi mọi phiên.",
+    "\nĐã đổi mật khẩu, thu hồi mọi phiên.",
   );
 } catch (e) {
   console.error("\n" + e.message);

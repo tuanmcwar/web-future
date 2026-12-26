@@ -5,12 +5,14 @@ import { averageImbalance } from "../orderbook/book.js";
 const retention = 7 * 86400000;
 // Called once, inside the transaction for a newly inserted price hit.
 export function followPrice(store, s, frame, now) {
-  if (frame !== "1h") return;
-  return followSymbol(store, s, now);
+  return followSymbol(store, s, now, "PUMP " + frame.toUpperCase());
 }
-export function followSymbol(store, s, now) {
+export function followSymbol(store, s, now, tag = "BASIS") {
   store.expire(now);
-  if (store.renew(s, now).changes) return "renewed";
+  if (store.renew(s, now).changes) {
+    store.tag(s, tag, now);
+    return "renewed";
+  }
   const coins = store.list();
   if (coins.length >= 50) return "full";
   for (let i = 0; ; i++) {
@@ -19,7 +21,7 @@ export function followSymbol(store, s, now) {
     if (
       coins.every((c) => Math.abs(c.x - x) >= 365 || Math.abs(c.y - y) >= 370)
     ) {
-      store.add(s, x, y, now);
+      store.add(s, x, y, now, tag);
       return "added";
     }
   }

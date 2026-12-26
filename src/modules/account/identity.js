@@ -5,7 +5,6 @@ import {
   random,
   digest,
   day,
-  transaction,
   initIdentity,
   replacePassword,
 } from "./passwords.js";
@@ -15,6 +14,13 @@ import { device } from "./access.js";
 export function identity(store) {
   const { db, userId } = store;
   initIdentity(db);
+  // Retire legacy passwordless sessions without touching remembered logins.
+  db.prepare("DELETE FROM sessions WHERE automatic=1 AND user_id=?").run(
+    userId,
+  );
+  db.prepare(
+    "UPDATE users SET require_local=1 WHERE user_id=? AND require_local=0",
+  ).run(userId);
   const options = accountOptions(db, userId);
   const sql = (q) => db.prepare(q);
   const account = () =>
@@ -65,7 +71,7 @@ export function identity(store) {
       sql("UPDATE sessions SET last_seen=? WHERE id=?").run(now, s.id);
     return s;
   }
-  function create(req, res, ctx, u, remember, automatic = false) {
+  function create(req, res, ctx, u, remember) {
     const raw = random(),
       now = Date.now(),
       seconds = (remember ? u.days * day : 12 * 3600000) / 1000;
@@ -79,7 +85,7 @@ export function identity(store) {
       device(req.headers["user-agent"]),
       now,
       now + seconds * 1000,
-      +automatic,
+      0,
       +ctx.local,
     );
     res.setHeader(
@@ -91,7 +97,7 @@ export function identity(store) {
         (ctx.local ? "" : "; Secure") +
         (remember ? "; Max-Age=" + seconds : ""),
     );
-    return { id, automatic };
+    return { id };
   }
   function info(u, s, ctx) {
     return {
@@ -102,10 +108,8 @@ export function identity(store) {
       display: u.display_name,
       role: u.role,
       days: u.days,
-      requireLocal: !!u.require_local,
       initial: !!u.initial,
       local: ctx.local,
-      automatic: !!s.automatic,
       sessions: sql(
         "SELECT id,device,last_seen,expires,automatic,local FROM sessions WHERE user_id=? AND expires>? ORDER BY last_seen DESC",
       )
@@ -122,16 +126,6 @@ export function identity(store) {
       await verify(req, u, input.password, input.username);
       s = create(req, res, ctx, u, input.remember === true);
     }
-    if (
-      !s &&
-      op === "status" &&
-      ctx.local &&
-      !u.require_local &&
-      !(req.headers.cookie || "")
-        .split(/;\s*/)
-        .some((x) => x.startsWith(ctx.name + "="))
-    )
-      s = create(req, res, ctx, u, false, true);
     if (!s) return { signedIn: false, days: u.days };
     const remove = sql("DELETE FROM sessions WHERE user_id=? AND id=?");
     if (op === "logout" || op === "logoutAll") {
@@ -159,33 +153,15 @@ export function identity(store) {
         userId,
       );
     } else if (op === "settings" || op === "password") {
-      if (op === "password" || input.requireLocal !== !!u.require_local) {
-        if (op === "settings" && !ctx.local)
-          throw Error("Chỉ thay đổi đăng nhập localhost trên máy chủ.");
+      if (op === "password") {
         await verify(req, u, input.current, u.username);
         if (!lookup(req, ctx)) return { signedIn: false };
-      }
-      if (op === "password") {
         await replacePassword(db, userId, input.password, u.hash);
         return { signedIn: false };
       }
-      if (
-        ![7, 30, 90].includes(input.days) ||
-        typeof input.requireLocal !== "boolean"
-      )
+      if (![7, 30, 90].includes(input.days) || input.requireLocal === false)
         throw Error("Cài đặt không hợp lệ.");
-      transaction(db, () => {
-        sql("UPDATE users SET days=?,require_local=? WHERE user_id=?").run(
-          input.days,
-          +input.requireLocal,
-          userId,
-        );
-        if (input.requireLocal)
-          sql("DELETE FROM sessions WHERE user_id=? AND automatic=1").run(
-            userId,
-          );
-      });
-      if (!lookup(req, ctx)) return { signedIn: false };
+      sql("UPDATE users SET days=? WHERE user_id=?").run(input.days, userId);
     } else if (!["login", "status"].includes(op))
       throw Error("Thao tác không hợp lệ");
     return info(account(), s, ctx);

@@ -1,4 +1,13 @@
-# Future 3.3.0
+# Future 3.4.0
+
+## Nâng cấp từ 3.3.0
+
+- Giữ nguyên database, biến Railway và một replica. Chạy npm ci rồi npm run build nếu tự cài đặt. Dockerfile đã có hai bước này. Turso và SQLite tự bổ sung bảng coin_tags, không cần nhập lại.
+- Vào Cảnh báo → Biến động giá, chọn tên coin để mở Chart, Data hoặc Volume. Đổi khung 1m, 5m, 15m, 1h, 4h độc lập với tín hiệu gốc. Chart chọn khung tín hiệu nếu có, nếu không dùng 15m. Chỉ số giá và Vol giữ nguyên theo nến phát cảnh báo.
+- Lúc cảnh báo hiển thị tối đa 300 nến trước mốc và phần nến đang hình thành nếu mốc nằm giữa hai biên. Nến cuối dở dang tổng hợp từ dữ liệu 1m đã đóng. Hiện tại dùng WebSocket Binance và REST dự phòng. Vạch tím gắn vào nến chứa thời điểm cảnh báo, có nhãn giờ kết thúc tín hiệu theo giờ Việt Nam. Nếu tín hiệu nằm ngoài vùng đang xem, chọn Lúc cảnh báo để quay về. Di chuột để xem OHLC, kéo để dịch, cuộn hoặc chụm để thu phóng.
+- Data dùng Long/Short và Lịch sử Order Book giống Basis. Volume dùng dữ liệu hiện tại của 7 sàn. Biểu đồ dùng [TradingView Lightweight Charts™](https://www.tradingview.com/) © 2026 TradingView, Inc. với giấy phép Apache 2.0 đi kèm.
+- Thẻ Order Book hiển thị BASIS xanh da trời, PUMP kèm khung phát tín hiệu xanh lá và MANUAL xám bạc khi bấm thêm thủ công. Một coin có thể có nhiều tag. Mỗi tag chỉ hiện một lần và giữ nguyên khi đổi cấu hình. Xóa hoặc hết hạn sẽ xóa tag. Coin cũ chưa lưu nguồn sẽ không có nhãn cho đến tín hiệu mới. Nhấn thẻ để xem thời gian còn lại và gia hạn.
+- Bỏ tùy chọn bỏ qua đăng nhập localhost. Thu hồi phiên tự động không dùng mật khẩu cũ, giữ các phiên đăng nhập thông thường và ghi nhớ 7/30/90 ngày.
 
 ## Cập nhật từ 3.2.0
 
@@ -38,8 +47,7 @@ Order Book giữ nền rõ khi mở chi tiết. Basis và Tìm kiếm giữ lớ
 - Cài đặt → Tài khoản cho phép đổi tên hiển thị. Tên đăng nhập admin, quyền và ID chỉ đọc.
 - Cài đặt → Bảo mật cho phép chọn ghi nhớ 7, 30 hoặc 90 ngày. Mặc định 30, áp dụng khi đăng nhập lần sau và đánh dấu Ghi nhớ. Nếu bỏ đánh dấu, cookie theo phiên trình duyệt, tối đa 12 giờ. Mỗi hồ sơ trình duyệt có một phiên, có thể dùng đồng thời. Tên thiết bị được suy ra từ trình duyệt.
 - Mục Thiết bị cho phép đăng xuất một phiên khác hoặc tất cả. Các tab dùng chung cookie. Khi đăng xuất, phần quét và gửi Telegram tiếp tục nếu Node.js chạy và máy có mạng.
-- Yêu cầu đăng nhập localhost mặc định bật. Khi tắt, trình duyệt mới trên chính máy chủ có thể vào quyền Admin mà không nhập mật khẩu. Chỉ dùng trên máy cá nhân. Đăng xuất thủ công vẫn hiển thị màn hình đăng nhập. Khi bật lại, các phiên tự động bị thu hồi. Truy cập bên ngoài luôn cần đăng nhập.
-- Quên mật khẩu, mở PowerShell ở thư mục có server.js và chạy `npm run reset-password`. Nhập ẩn hai lần mật khẩu mới dài 12–128 ký tự. Dùng đúng DATA_DIR của máy chủ. Đổi hoặc đặt lại mật khẩu thu hồi tất cả phiên và bật lại đăng nhập localhost. Không chia sẻ thư mục data.
+- Quên mật khẩu, mở PowerShell ở thư mục có server.js và chạy `npm run reset-password`. Nhập ẩn hai lần mật khẩu mới dài 12–128 ký tự. Dùng đúng DATA_DIR của máy chủ. Đổi hoặc đặt lại mật khẩu thu hồi tất cả phiên. Không chia sẻ thư mục data.
 - Kho dữ liệu tách theo user_id ở cấp tệp SQLite. Admin ID 1 tiếp quản trực tiếp data/depth.sqlite. Các kho bổ sung dùng tệp user-ID.sqlite riêng. Giao diện và máy chủ hiện chỉ phục vụ ID 1. Chưa mở đăng ký hay tạo User thứ hai. Các luồng giá công khai được chia sẻ khi cùng mã, cùng khung và danh sách đăng ký. Tùy chọn trình duyệt cũ chuyển vào không gian của ID 1 khi được đọc.
 
 ## Cài đặt → Thông báo
@@ -230,7 +238,7 @@ Giữ thư mục data khi nâng cấp. Dừng phiên bản cũ bằng Ctrl+C, c�
 
 ### Tự theo dõi và gia hạn
 
-- Mỗi cảnh báo giá 1H mới sẽ thêm coin hoặc đặt lại hạn theo dõi thành 12 giờ từ lúc phát hiện. Vị trí và lịch sử của coin đang theo dõi được giữ nguyên. Các khung giá khác chỉ cho phép thêm thủ công. Nếu đã đủ 50 coin, cảnh báo vẫn được lưu và có thể thêm bằng tay sau khi có chỗ trống.
+- Mỗi cảnh báo giá mới ở bất kỳ khung đã chọn nào sẽ thêm coin hoặc đặt lại hạn theo dõi thành 12 giờ từ lúc phát hiện. Vị trí và lịch sử của coin đang theo dõi được giữ nguyên. Nếu đã đủ 50 coin, cảnh báo vẫn được lưu và có thể thêm bằng tay sau khi có chỗ trống.
 - Nút thùng rác xóa coin và lịch sử theo dõi Order Book của coin đó sau khi xác nhận. Hai lịch sử cảnh báo vẫn giữ 7 ngày. Nút dấu cộng cho phép thêm lại. Hai nút đồng bộ theo danh sách coin ở cả hai tab. Khởi động lại không xử lý lại cảnh báo đã lưu.
 
 ### Cảnh báo → Order Book

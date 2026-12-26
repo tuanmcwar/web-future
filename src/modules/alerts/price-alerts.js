@@ -136,7 +136,7 @@ export function priceAlerts(
       db.exec("SAVEPOINT price_hit");
       try {
         changed = insert.run(end, rule.frame, s, JSON.stringify(hit)).changes;
-        if (changed && rule.frame === "1h") {
+        if (changed) {
           tracking = follow(s, rule.frame, now());
           if (tracking === "full")
             db.prepare(

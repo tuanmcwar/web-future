@@ -82,9 +82,21 @@ function Card({ id, data }) {
       ) : (
         <p className="empty">Chờ đồng bộ với Binance…</p>
       )}
-      <footer className="row">
-        <Left expires={data.expires} />
-        <span>Chi tiết　↗</span>
+      <footer className="source-tags">
+        {data.tags?.map((tag) => (
+          <span
+            key={tag}
+            className={
+              tag === "BASIS"
+                ? "source-basis"
+                : tag === "MANUAL"
+                  ? "source-manual"
+                  : "source-pump"
+            }
+          >
+            {tag}
+          </span>
+        ))}
       </footer>
     </article>
   );

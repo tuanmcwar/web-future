@@ -1,7 +1,9 @@
 import React, { useState } from "react";
+import { Detail } from "../basis/Detail.jsx";
 import { Panel } from "./Panel.jsx";
 
 export default function Alerts(props) {
+  const [hit, show] = useState(null);
   const [depth, choose] = useState(
     ["buy", "sell"].includes(props.target?.kind),
   );
@@ -20,7 +22,16 @@ export default function Alerts(props) {
           Order Book
         </button>
       </div>
-      <Panel {...props} depth={depth} />
+      <Panel {...props} depth={depth} show={show} />
+      {hit && (
+        <Detail
+          hit={hit}
+          close={() => show(null)}
+          actions={props}
+          coin={props.nodes.find((n) => n.id === hit.s)}
+          HistoryPanel={props.HistoryPanel}
+        />
+      )}
     </div>
   );
 }

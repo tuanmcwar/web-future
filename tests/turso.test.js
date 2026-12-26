@@ -141,7 +141,7 @@ test("SQLite migration verifies rows, rejects reuse and incomplete imports", asy
     dest = remote(t);
   s.add("ETH", 1, 2, 3);
   for (let i = 0; i < 70; i++) s.record("ETH", i * 900000, { mid: i });
-  assert.equal(await migrate(s.db, dest), 73);
+  assert.equal(await migrate(s.db, dest), 74);
   assert.equal((await cloudStore(dest)).history("ETH", 1).n, 70);
   await assert.rejects(migrate(s.db, dest), /trống/);
   await dest.execute("UPDATE future_state SET ready=0");
@@ -189,4 +189,26 @@ test("legacy SQLite import without user_preferences", async (t) => {
   s.db.exec("DROP TABLE user_preferences");
   assert.equal(await migrate(s.db, dest), 2);
   assert.equal(identity(await cloudStore(dest)).options.read().version, 0);
+});
+
+test("Nâng cấp Turso 3.3.0, lưu nguồn coin và xóa tag khi không còn theo dõi", async (t) => {
+  const c = remote(t),
+    old = await cloudStore(c);
+  old.add("OLD", 1, 1, 123);
+  await old.flush();
+  await c.execute("DROP TABLE coin_tags");
+  const s = await cloudStore(c);
+  assert.deepEqual(s.cards()[0].tags, []);
+  s.add("ABC", 1, 1, 123, "BASIS");
+  s.tag("ABC", "PUMP 4H", 124);
+  s.move("ABC", 4, 8);
+  await s.flush();
+  const next = await cloudStore(c);
+  assert.deepEqual(next.cards().find((x) => x.s === "ABC").tags, [
+    "BASIS",
+    "PUMP 4H",
+  ]);
+  next.remove("ABC");
+  await next.flush();
+  assert.equal((await c.execute("SELECT * FROM coin_tags")).rows.length, 0);
 });

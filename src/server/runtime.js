@@ -86,7 +86,7 @@ function depthView(page) {
   };
 }
 function sync() {
-  const coins = store.list();
+  const coins = store.cards();
   for (let [s, a] of active)
     if (!coins.some((c) => c.s === s)) {
       a.stop();

@@ -107,28 +107,18 @@ test("Đăng nhập, thời hạn, thu hồi theo thiết bị, đổi mật kh�
   s.db.exec("UPDATE sessions SET expires=0");
   assert(!(await call(auth, b, "status")).signedIn);
 });
-test("Chỉ cho phép tự đăng nhập nội bộ, đăng xuất không tự vào lại", async (t) => {
+test("Không tự đăng nhập và kiểm tra nguồn truy cập", async (t) => {
   const { open } = fixture(t),
     a = client(),
     b = client(),
     auth = identity(open());
   await call(auth, a, "login", login);
-  await call(auth, a, "settings", {
-    requireLocal: false,
-    current: "admin",
-    days: 7,
-  });
-  assert((await call(auth, b, "status")).automatic);
-  await call(auth, b, "logout");
+  await assert.rejects(
+    call(auth, a, "settings", { requireLocal: false, days: 7 }),
+  );
+  await call(auth, a, "settings", { days: 7 });
   assert(!(await call(auth, b, "status")).signedIn);
-  const c = client();
-  assert((await call(auth, c, "status")).automatic);
-  await call(auth, a, "settings", {
-    requireLocal: true,
-    current: "admin",
-    days: 7,
-  });
-  assert(!(await call(auth, c, "status")).signedIn);
+  assert((await call(auth, a, "status")).signedIn);
   const r = client();
   r.headers["x-forwarded-for"] = "203.0.113.9";
   assert(!access(r));

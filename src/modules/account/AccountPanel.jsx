@@ -6,7 +6,6 @@ export function AccountPanel({ tab, choose }) {
   const { user: u, run } = useAccount();
   const [msg, say] = useState(""),
     [busy, lock] = useState(false),
-    [local, requireLogin] = useState(u.requireLocal),
     [confirm, ask] = useState(false);
   async function act(op, data = {}) {
     lock(true);
@@ -28,7 +27,6 @@ export function AccountPanel({ tab, choose }) {
         return say("Hai mật khẩu mới chưa khớp.");
       if (op === "settings") {
         fields.days = Number(fields.days);
-        fields.requireLocal = local;
       }
       act(op, fields);
     };
@@ -92,31 +90,9 @@ export function AccountPanel({ tab, choose }) {
                   ))}
                 </select>
               </label>
-              <label className="auth-check">
-                <input
-                  disabled={!u.local}
-                  type="checkbox"
-                  checked={local}
-                  onChange={(e) => requireLogin(e.target.checked)}
-                />
-                Yêu cầu đăng nhập trên localhost
-              </label>
             </div>
-            {!local && (
-              <p className="auth-warning">
-                Mọi người dùng trình duyệt mới trên máy này có thể vào quyền
-                Admin. Thiết bị bên ngoài vẫn cần đăng nhập.
-              </p>
-            )}
-            {local !== u.requireLocal && (
-              <Secret label="Xác nhận mật khẩu hiện tại" name="current" />
-            )}
             <div className="row">
-              <span>
-                {u.automatic
-                  ? "Đang truy cập tự động qua localhost"
-                  : "Cho phép nhiều thiết bị cùng lúc"}
-              </span>
+              <span>Cho phép nhiều thiết bị cùng lúc</span>
               {save}
             </div>
           </form>
@@ -143,10 +119,7 @@ export function AccountPanel({ tab, choose }) {
               />
             </div>
             <div className="row">
-              <span>
-                Đổi mật khẩu sẽ đăng xuất mọi thiết bị và bật lại đăng nhập
-                localhost.
-              </span>
+              <span>Đổi mật khẩu sẽ đăng xuất mọi thiết bị.</span>
               <button disabled={busy}>Đổi mật khẩu</button>
             </div>
           </form>
@@ -178,7 +151,7 @@ export function AccountPanel({ tab, choose }) {
                     {new Date(s.last_seen).toLocaleString("vi-VN", {
                       timeZone: "Asia/Ho_Chi_Minh",
                     })}{" "}
-                    VN{s.automatic ? " · Tự động" : ""}
+                    VN
                   </p>
                 </div>
                 {s.current ? (

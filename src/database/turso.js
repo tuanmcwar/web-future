@@ -143,6 +143,16 @@ function track(db, tables) {
     capture() {
       const rows = pending.all();
       if (!rows.length) return null;
+      const lastSeq = rows.at(-1).seq;
+      // A second move/renew can put a newly inserted coin after its children.
+      // Write surviving parents first, and delete removed parents last.
+      const rank = (r) =>
+        r.source === "coins"
+          ? byName.get("coins").find.get(...JSON.parse(r.pk))
+            ? -1
+            : 1
+          : 0;
+      rows.sort((a, b) => rank(a) - rank(b));
       const statements = rows.map(({ source, pk }) => {
         const t = byName.get(source),
           keys = JSON.parse(pk);
@@ -151,7 +161,7 @@ function track(db, tables) {
           ? { sql: t.upsert, args: t.cols.map((k) => row[k]) }
           : { sql: t.remove, args: keys };
       });
-      return { statements, done: () => ack.run(rows.at(-1).seq) };
+      return { statements, done: () => ack.run(lastSeq) };
     },
   };
 }
@@ -184,7 +194,7 @@ export async function cloudStore(
       throw Error("Dữ liệu Turso chưa được nhập đầy đủ.");
     revision = before.revision;
     // 3.2.0 databases already have user accounts and sessions.
-    await client.execute(schema.options);
+    await client.batch([schema.options, schema.tags], "write");
     await restore(client, db, tables);
     if ((await state(client))?.revision !== revision)
       throw Error("Dữ liệu thay đổi khi tải. Hãy khởi động lại Future.");
@@ -268,12 +278,12 @@ export async function migrate(source, client) {
     try {
       for (const t of tables) {
         if (
-          t.name === "user_preferences" &&
+          ["user_preferences", "coin_tags"].includes(t.name) &&
           !source
             .prepare(
-              "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_preferences'",
+              "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
             )
-            .get()
+            .get(t.name)
         )
           continue;
         insertRows(

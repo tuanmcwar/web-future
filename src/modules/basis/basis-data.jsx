@@ -61,6 +61,7 @@ function RatioHistory({ hit, frame }) {
     s: hit.s,
     t: hit.t,
     kind: hit.kind,
+    source: hit.frame || "",
     frame,
   }).toString();
   useEffect(() => {

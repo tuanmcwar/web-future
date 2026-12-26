@@ -1,0 +1,114 @@
+.alert-grid button.price-name {
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  font-size: 14px;
+  color: #f4f1ff;
+  font-weight: 700;
+}
+.alert-grid button.price-name:is(:hover, :focus-visible) {
+  color: #c39fff;
+  text-decoration: underline;
+}
+.basis-detail .price-canvas {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-height: 300px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #11111c;
+}
+.price-legend,
+.price-credit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+}
+.price-legend {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  white-space: pre-wrap;
+}
+.price-plot {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.price-host {
+  position: absolute;
+  inset: 0;
+}
+.price-marker {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-left: 1px dashed #c29afa;
+}
+.price-marker :is(b, span) {
+  position: absolute;
+  left: 5px;
+  top: 6px;
+  white-space: nowrap;
+  font-size: 12px;
+  color: #eadfff;
+  padding: 4px 7px;
+  background: #392957;
+  border: 1px solid #78569c;
+  border-radius: 5px;
+}
+.price-marker span {
+  top: auto;
+  bottom: 5px;
+}
+.price-marker.left-label :is(b, span) {
+  left: auto;
+  right: 6px;
+}
+.price-status {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: 90%;
+  padding: 10px;
+  background: #211c30;
+  border-radius: 9px;
+}
+.price-credit {
+  justify-content: space-between;
+  color: var(--muted);
+  padding-top: 7px;
+  font-size: 11px;
+}
+.price-credit a {
+  color: inherit;
+}
+@container (min-width:851px) {
+  .basis-detail .price-tools .basis-metrics {
+    max-width: 465px;
+  }
+}
+@container (max-width:550px) {
+  .price-legend {
+    font-size: 11px;
+    padding: 8px;
+  }
+  .basis-detail .price-tools > div:not(.basis-metrics) {
+    flex: 1 0 100%;
+  }
+  .price-tools button {
+    flex: 1;
+  }
+  .price-credit {
+    font-size: 10px;
+  }
+}

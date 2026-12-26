@@ -1,6 +1,6 @@
 {
   "name": "orderbook-dashboard",
-  "version": "3.3.0",
+  "version": "3.4.0",
   "description": "",
   "main": "server.js",
   "scripts": {
@@ -19,6 +19,7 @@
     "@napi-rs/canvas": "^0.1.80",
     "@xyflow/react": "^12.12.1",
     "esbuild": "^0.28.2",
+    "lightweight-charts": "^5.4.0",
     "react": "19.2",
     "react-dom": "19.2",
     "ws": "^8.23.4"

@@ -1,3 +1,4 @@
+import { candles } from "../modules/alerts/candles.js";
 import { multiVolume } from "../modules/volume/volume.js";
 import { analytics } from "../modules/analytics/analytics.js";
 import { createServer } from "node:http";
@@ -101,16 +102,30 @@ const server = createServer(async (req, res) => {
       return reply(alerts.view(q.get("page")));
     if (path === "/basis")
       return reply(basisApp.view(q.get("kind"), q.get("page")));
+    if (path === "/price-chart" && req.method === "GET") {
+      const s = q.get("s"),
+        t = Number(q.get("t"));
+      if (
+        !store.db
+          .prepare("SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?")
+          .get(q.get("source"), t, s)
+      )
+        return reply({ error: "Không tìm thấy cảnh báo giá." }, 404);
+      return reply(await candles(s, q.get("frame"), t, q.get("live") === "1"));
+    }
     if (path === "/basis-ratios" && req.method === "GET") {
       const s = q.get("s"),
         t = Number(q.get("t")),
         kind = q.get("kind");
-      if (
-        !store.db
-          .prepare("SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?")
-          .get(kind, t, s)
-      )
-        return reply({ error: "Không tìm thấy cảnh báo Basis" }, 404);
+      const exists =
+        kind === "price"
+          ? store.db
+              .prepare("SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?")
+              .get(q.get("source"), t, s)
+          : store.db
+              .prepare("SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?")
+              .get(kind, t, s);
+      if (!exists) return reply({ error: "Không tìm thấy tín hiệu." }, 404);
       const abort = new AbortController();
       res.once("close", () => abort.abort());
       try {
@@ -138,7 +153,7 @@ const server = createServer(async (req, res) => {
       res.valid = valid;
       clients.add(res);
       res.on("close", () => clients.delete(res));
-      emit({ coins: store.list(), now: Date.now(), reset: true }, [res]);
+      emit({ coins: store.cards(), now: Date.now(), reset: true }, [res]);
       for (let { s, status, data } of active.values())
         emit({ s, status, data }, [res]);
       return;

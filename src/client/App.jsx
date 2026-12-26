@@ -254,6 +254,8 @@ function App() {
         )}
         {page === "alerts" && (
           <Alerts
+            HistoryPanel={BasisHistory}
+            renewCoin={(s) => act("renew", s)}
             key={target?.id}
             target={target}
             nodes={nodes}

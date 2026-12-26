@@ -72,7 +72,7 @@ test("Average hoàn chỉnh, lọc hướng và lưu cài đặt", (t) => {
     store.history(s, 1).rows[0].average.imb,
   );
 });
-test("Only fresh H1 price hits track or renew, no replay after manual removal and restart", async (t) => {
+test("Fresh price hits on every timeframe track or renew, no replay after manual removal and restart", async (t) => {
   const { store } = setup(t);
   let time = 100 * HOUR + 2000;
   const opts = {
@@ -134,7 +134,7 @@ test("Only fresh H1 price hits track or renew, no replay after manual removal an
   a.configure({ ...a.view().rule, frame: "15m" });
   time += T;
   await a.tick();
-  assert.equal(store.list().length, 0);
+  assert.deepEqual(store.cards()[0].tags, ["PUMP 15M"]);
   assert.equal(a.view().rows[0].frame, "15m");
 });
 test("50 coin limit does not prevent renewals", (t) => {
