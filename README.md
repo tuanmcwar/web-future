@@ -1,4 +1,8 @@
-# Future 4.0.0-beta.6
+# Future 4.0.0-beta.7
+
+## Bảo mật · IP máy chủ
+
+Khi Admin mở Cài đặt → Bảo mật, máy chủ hỏi ipify về IPv4 kết nối ra ngoài. Mục IP máy chủ nằm dưới danh sách thiết bị. Bấm biểu tượng sao chép để lấy IP hoặc Kiểm tra IP để cập nhật. Kết quả được dùng lại tối đa 5 giây. Tab trình duyệt lưu IP lần trước trong sessionStorage để báo thay đổi. Nếu truy vấn lỗi, địa chỉ cũ chỉ dùng để tham khảo. IP này có thể khác IP Binance nhận được. Tính năng không đổi cấu hình Binance và không cấp IP tĩnh.
 
 ## Binance Futures · Một tài khoản đang dùng
 

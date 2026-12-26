@@ -1,3 +1,4 @@
+import { outboundIP } from "../modules/account/outbound-ip.js";
 import { tradingDesk } from "../modules/trade/real.js";
 import { exchange } from "../modules/trade/real-api.js";
 import { market } from "../modules/trade/market.js";
@@ -47,6 +48,7 @@ setInterval(() => {
   if (!store.healthy || store.healthy())
     desk.tick().catch(() => console.warn("Chưa kiểm tra được khớp TP/SL."));
 }, 5000).unref();
+const serverIP = outboundIP();
 const assets = {
   "/credits": ["credits.html", "text/html"],
   "/": ["index.html", "text/html"],
@@ -101,6 +103,17 @@ const server = createServer(async (req, res) => {
     const session = auth.lookup(req, ctx, true);
     if (!session) return reply({ error: "Vui lòng đăng nhập lại." }, 401);
     const valid = () => auth.lookup(req, ctx)?.id === session.id;
+    if (path === "/server-ip" && req.method === "GET") {
+      if (!auth.isAdmin(session) || req.headers["x-dashboard"] !== "1")
+        return reply({}, 403);
+      try {
+        const result = await serverIP();
+        if (!valid()) return reply({}, 401);
+        return reply(result);
+      } catch {
+        return reply({ error: "Chưa xác minh được IP máy chủ." }, 502);
+      }
+    }
     if (path === "/trade-market" && req.method === "GET") {
       const s = symbolOf(q.get("s") || "");
       const now = Date.now(),

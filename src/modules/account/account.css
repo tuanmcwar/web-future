@@ -183,3 +183,31 @@
     font-size: 13px;
   }
 }
+
+.account-panel .server-ip .row {
+  flex-wrap: wrap;
+}
+.server-ip .device-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 15px;
+}
+.server-address {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.server-address strong {
+  color: var(--accent);
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  user-select: all;
+}
+.server-ip > p {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}

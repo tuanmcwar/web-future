@@ -1,3 +1,4 @@
+import { ServerIP } from "./ServerIP.jsx";
 import React, { useState } from "react";
 import { useAccount } from "./session.js";
 import { Secret } from "./Secret.jsx";
@@ -167,6 +168,7 @@ export function AccountPanel({ tab, choose }) {
               </div>
             ))}
           </section>
+          {u.role === "admin" && <ServerIP userId={u.id} />}
         </>
       )}
     </div>
