@@ -64,7 +64,7 @@ function save(a, t) {
   if (active.get(a.s) !== a) return;
   if (saveDepth(a, t, store)) {
     const hit = depth.evaluate(a.s, t);
-    emit({ history: a.s, alerts: hit });
+    emit({ history: a.s, latest: store.latest(a.s), alerts: hit });
   }
 }
 const notices = notifications(store.db, emit);

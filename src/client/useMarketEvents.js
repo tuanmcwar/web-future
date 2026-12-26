@@ -35,17 +35,26 @@ export function useMarketEvents(setNodes) {
           a.coins.map((c) => {
             const n = old.find((n) => n.id === c.s);
             return n?.dragging
-              ? n
+              ? { ...n, data: { ...n.data, latest: c.latest } }
               : {
                   id: c.s,
                   type: "coin",
                   position: { x: c.x, y: c.y },
-                  data: { expires: c.expires, tags: c.tags },
+                  data: { expires: c.expires, tags: c.tags, latest: c.latest },
                 };
           }),
         );
       if (a.s) setTicks((t) => ({ ...t, [a.s]: a }));
-      if (a.history) setRev((v) => ({ ...v, [a.history]: Date.now() }));
+      if (a.history) {
+        setRev((v) => ({ ...v, [a.history]: Date.now() }));
+        setNodes((nodes) =>
+          nodes.map((node) =>
+            node.id === a.history
+              ? { ...node, data: { ...node.data, latest: a.latest } }
+              : node,
+          ),
+        );
+      }
     };
     const t = setInterval(() => setNow(Date.now() + delta.current), 1000);
     return () => {

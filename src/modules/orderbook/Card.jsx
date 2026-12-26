@@ -1,7 +1,8 @@
 import Copy from "../../client/components/copy.jsx";
 import React, { useContext } from "react";
 import { Context } from "./context.js";
-import { fmt, price, percent } from "./format.js";
+import { isReversal } from "./reversal.js";
+import { fmt, price, percent, time } from "./format.js";
 
 function Left({ expires }) {
   const { now } = useContext(Context);
@@ -22,7 +23,26 @@ function Warning({ d, range = 5 }) {
     </div>
   );
 }
-function Summary({ d, ratio }) {
+function HistoryValues({ latest }) {
+  return (
+    <div className="card-history" title={latest ? time(latest.t) : undefined}>
+      <span>Lịch sử mới nhất</span>
+      <span>Lúc lưu</span>
+      <span>TB 15 phút</span>
+      <div>Imbalance</div>
+      {[latest?.imb, latest?.average].map((value, i) => (
+        <strong
+          key={i}
+          className={value > 0 ? "green" : value < 0 ? "red" : ""}
+        >
+          {percent(value)}
+        </strong>
+      ))}
+    </div>
+  );
+}
+
+function Summary({ d }) {
   return (
     <>
       <div className="mid">
@@ -42,17 +62,6 @@ function Summary({ d, ratio }) {
           {percent(d.imb)}
         </strong>
       </div>
-      {ratio && d.pct != null && (
-        <>
-          <div className="bar">
-            <div style={{ width: d.pct + "%" }} />
-          </div>
-          <div className="row small">
-            <b className="green">BUY {fmt(d.pct)}%</b>
-            <b className="red">SELL {fmt(100 - d.pct)}%</b>
-          </div>
-        </>
-      )}
       <Warning d={d} />
     </>
   );
@@ -61,8 +70,14 @@ function Card({ id, data }) {
   const { ticks, selected, online } = useContext(Context);
   const d = ticks[id]?.data;
   const status = online ? ticks[id]?.status || "Đang kết nối" : "Mất kết nối";
+  const alarm =
+    online && status === "Live" && isReversal(d?.imb, data.latest?.imb);
   return (
-    <article className={selected === id ? "picked" : ""}>
+    <article
+      className={[selected === id && "picked", alarm && "depth-alarm"]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <div className="row">
         <h3>
           <i>▥</i>
@@ -78,10 +93,11 @@ function Card({ id, data }) {
         </span>
       </div>
       {online && d ? (
-        <Summary d={d} ratio />
+        <Summary d={d} />
       ) : (
         <p className="empty">Chờ đồng bộ với Binance…</p>
       )}
+      <HistoryValues latest={data.latest} />
       <footer className="source-tags">
         {data.tags?.map((tag) => (
           <span

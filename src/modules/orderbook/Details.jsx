@@ -12,8 +12,17 @@ import { Left } from "./Card.jsx";
 import { Walls } from "./Walls.jsx";
 import { History } from "./History.jsx";
 
+const bookTabs = {
+  history: "Lịch sử",
+  ratio: "Long/Short",
+  walls5: "Tường ±5%",
+  walls10: "Tường ±10%",
+  volume: "Volume",
+};
+
 function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
-  const [tab, setTab] = useState(0);
+  const [tab, setTab] = useState("history");
+  const wide = tab === "walls10";
   const [top, setTop] = useOption("wallTop", 5);
   const { ticks, online } = useContext(Context);
   const s = coin.id;
@@ -33,30 +42,30 @@ function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
         <Tabs
           group="book-tabs"
           label="Order Book"
-          items={["Tường ±5%", "Tường ±10%", "Long/Short", "Lịch sử", "Volume"]}
+          items={bookTabs}
           value={tab}
           change={setTab}
           width={116}
         />
       </header>
       <main key={tab}>
-        {tab === 3 && (
+        {tab === "history" && (
           <div className="caption">
             📚 ORDER BOOK HISTORY • {s}
             <Copy key={s} s={s} />
           </div>
         )}
-        {tab === 3 && (
+        {tab === "history" && (
           <div className="mid">
             <Left expires={coin.data.expires} /> · Hết hạn{" "}
             {time(coin.data.expires)}
           </div>
         )}
-        {tab === 4 ? (
+        {tab === "volume" ? (
           <Volume symbol={s} />
-        ) : tab === 3 ? (
+        ) : tab === "history" ? (
           <History key={s} s={s} />
-        ) : tab === 2 ? (
+        ) : tab === "ratio" ? (
           <Analytics key={s} s={s} kind="ratio" />
         ) : (
           <>
@@ -95,8 +104,8 @@ function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
             </div>
             <Walls
               s={s}
-              d={online && (tab === 1 ? ticks[s]?.data?.wide : ticks[s]?.data)}
-              range={tab === 1 ? 10 : 5}
+              d={online && (wide ? ticks[s]?.data?.wide : ticks[s]?.data)}
+              range={wide ? 10 : 5}
               top={top}
             />
           </>

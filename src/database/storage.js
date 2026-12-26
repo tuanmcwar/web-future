@@ -3,21 +3,46 @@ import { DatabaseSync } from "node:sqlite";
 import { TTL, INTERVAL } from "../shared/market.js";
 import { averageImbalance } from "../modules/orderbook/book.js";
 
+function readDepth(body) {
+  const row = JSON.parse(body);
+  if (row.buy && row.sell)
+    row.imb = averageImbalance(row.buy.total, row.sell.total);
+  const a = row.average;
+  if (a && Number.isFinite(a.buy) && Number.isFinite(a.sell))
+    a.imb = averageImbalance(a.buy, a.sell);
+  return row;
+}
+
+function cardHistory(record) {
+  if (!record) return null;
+  const row = readDepth(record.body);
+  return {
+    t: record.t,
+    imb: row.onlyAverage ? null : (row.imb ?? null),
+    average: row.average?.imb ?? null,
+  };
+}
+
 export function storage(path) {
   const db = new DatabaseSync(path);
   db.exec("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;");
   db.exec(schema.book);
   db.exec(schema.tags);
   const sql = (q) => db.prepare(q);
+  const newest = sql(
+    "SELECT t,body FROM history WHERE s=? ORDER BY slot DESC LIMIT 1",
+  );
+  const latest = (symbol) => cardHistory(newest.get(symbol));
   return {
     db,
+    latest,
     list: () => sql("SELECT * FROM coins ORDER BY rowid").all(),
     cards: () =>
       sql(`SELECT coins.*, (SELECT json_group_array(tag) FROM
       (SELECT tag FROM coin_tags WHERE coin_tags.s=coins.s ORDER BY created,tag)) AS tags
       FROM coins ORDER BY coins.rowid`)
         .all()
-        .map((r) => ({ ...r, tags: JSON.parse(r.tags) })),
+        .map((r) => ({ ...r, tags: JSON.parse(r.tags), latest: latest(r.s) })),
     tag: (s, tag, t) =>
       sql("INSERT OR IGNORE INTO coin_tags VALUES(?,?,?)").run(s, tag, t),
     add(s, x, y, t, tag = "MANUAL") {
@@ -91,12 +116,7 @@ export function storage(path) {
         )
           .all(s, (page - 1) * 10)
           .map((r) => {
-            const row = JSON.parse(r.body);
-            if (row.buy && row.sell)
-              row.imb = averageImbalance(row.buy.total, row.sell.total);
-            const a = row.average;
-            if (a && Number.isFinite(a.buy) && Number.isFinite(a.sell))
-              a.imb = averageImbalance(a.buy, a.sell);
+            const row = readDepth(r.body);
             return { t: r.t, ...row };
           }),
       };

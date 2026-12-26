@@ -54,3 +54,52 @@ article .source-tags {
   color: #ccd1dc;
   background: #cbd5e117;
 }
+
+.card-history {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 6px 4px;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.card-history span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.card-history :nth-child(3n + 2) {
+  text-align: center;
+}
+.card-history :nth-child(3n) {
+  text-align: right;
+}
+.react-flow__node article.depth-alarm {
+  position: relative;
+}
+.react-flow__node article.depth-alarm::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  border: 2px solid #ff354f;
+  box-shadow: 0 0 12px #ff263f99;
+  animation: depth-alarm-pulse 1s ease-in-out infinite;
+}
+@keyframes depth-alarm-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.14;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__node article.depth-alarm::after {
+    animation: none;
+  }
+}
