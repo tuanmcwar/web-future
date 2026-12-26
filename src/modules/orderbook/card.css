@@ -118,27 +118,27 @@ article .source-tags {
 .react-flow__node article.depth-alarm {
   position: relative;
 }
-.react-flow__node article.depth-alarm::after {
-  content: "";
-  pointer-events: none;
+.depth-led {
   position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  border: 2px solid #ff354f;
-  box-shadow: 0 0 12px #ff263f99;
-  animation: depth-alarm-pulse 1s ease-in-out infinite;
+  inset: -0.5px;
+  width: calc(100% + 1px);
+  height: calc(100% + 1px);
+  overflow: visible;
+  pointer-events: none;
 }
-@keyframes depth-alarm-pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.14;
-  }
+.depth-led g {
+  animation: depth-led-run 2s linear infinite;
+}
+@keyframes depth-led-run {
+  from { stroke-dashoffset: 30; }
+  to { stroke-dashoffset: -70; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .react-flow__node article.depth-alarm::after {
-    animation: none;
+  .depth-led {
+    display: none;
+  }
+  .react-flow__node article.depth-alarm {
+    border-color: #ff354f;
+    box-shadow: 0 0 0 2px #ff354f, 0 0 12px #ff263f99;
   }
 }

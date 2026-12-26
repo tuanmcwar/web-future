@@ -85,6 +85,37 @@ function Summary({ d }) {
     </>
   );
 }
+// Each dash ends at the same head. Normalized lengths follow the rounded
+// perimeter even when warnings or multiple tags change the card height.
+const runningLight = (
+  <svg className="depth-led" aria-hidden="true" focusable="false" fill="none">
+    <g stroke="#ff163b" strokeWidth="3">
+      {[15, 9, 6].map((width, i) => (
+        <rect
+          key={width}
+          width="100%" height="100%" rx="14" pathLength="100"
+          strokeWidth={width}
+          strokeOpacity={[0.055, 0.1, 0.18][i]}
+          strokeDasharray={`0 ${16 + i * 3} ${14 - i * 3} 70`}
+        />
+      ))}
+      {Array.from({ length: 24 }, (_, i) => (
+        <rect
+          key={`tail-${i}`}
+          width="100%" height="100%" rx="14" pathLength="100"
+          strokeOpacity={0.035 + i * 0.009}
+          strokeDasharray={`0 ${i * 1.25} ${30 - i * 1.25} 70`}
+        />
+      ))}
+      <rect
+        width="100%" height="100%" rx="14" pathLength="100"
+        stroke="#ff9296" strokeWidth="1.5"
+        strokeDasharray="0 28 2 70"
+      />
+    </g>
+  </svg>
+);
+
 function Card({ id, data }) {
   const { ticks, selected, online } = useContext(Context);
   const d = ticks[id]?.data;
@@ -97,6 +128,7 @@ function Card({ id, data }) {
         .filter(Boolean)
         .join(" ")}
     >
+      {alarm && runningLight}
       <div className="row">
         <h3>
           <i>▥</i>
