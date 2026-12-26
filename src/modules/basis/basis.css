@@ -260,30 +260,6 @@
   height: 34px;
 }
 
-.basis-subtabs {
-  display: flex;
-  gap: 22px;
-  align-self: stretch;
-}
-.basis-subtabs button {
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--muted);
-  font-size: 15px;
-  padding: 0 3px;
-  margin-bottom: -6px;
-  padding-bottom: 4px;
-}
-.basis-subtabs button:hover,
-.basis-subtabs button[aria-selected="true"] {
-  color: #faf8ff;
-}
-.basis-subtabs button[aria-selected="true"] {
-  border-color: #be9aff;
-  font-weight: 650;
-}
 .basis-detail .basis-tools {
   display: flex;
   flex-wrap: nowrap;

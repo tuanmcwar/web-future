@@ -1,3 +1,4 @@
+import { Tabs } from "../../client/components/Tabs.jsx";
 import React, { useState } from "react";
 import { Detail } from "../basis/Detail.jsx";
 import { Panel } from "./Panel.jsx";
@@ -8,21 +9,18 @@ export default function Alerts(props) {
     ["buy", "sell"].includes(props.target?.kind),
   );
   return (
-    <div className="report alerts" key={String(depth)}>
+    <div className="report alerts">
       <div className="brand alert-tabs">
         <strong>Cảnh báo</strong>
-        <button
-          type="button"
-          aria-pressed={!depth}
-          onClick={() => choose(false)}
-        >
-          Biến động giá
-        </button>
-        <button type="button" aria-pressed={depth} onClick={() => choose(true)}>
-          Order Book
-        </button>
+        <Tabs
+          label="Cảnh báo"
+          items={["Biến động giá", "Order Book"]}
+          width={140}
+          value={+depth}
+          change={(i) => choose(!!i)}
+        />
       </div>
-      <Panel {...props} depth={depth} show={show} />
+      <Panel key={String(depth)} {...props} depth={depth} show={show} />
       {hit && (
         <Detail
           hit={hit}

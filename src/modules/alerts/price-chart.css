@@ -112,3 +112,113 @@
     font-size: 10px;
   }
 }
+.price-plot {
+  outline: none;
+  --measure: #58b1ff;
+  --tint: #2787ee2b;
+}
+.price-plot.falling {
+  --measure: #ff7389;
+  --tint: #fa436228;
+}
+.price-canvas.interactive {
+  border-color: #ba91ff;
+  box-shadow: 0 0 0 1px #ad7cfb60;
+}
+.price-plot.measuring,
+.price-plot.measuring * {
+  touch-action: none;
+  cursor: crosshair !important;
+}
+.price-plot.measuring .price-host {
+  pointer-events: none;
+}
+.price-tools .measure-tool {
+  flex: 0 0 39px;
+  display: grid;
+  place-items: center;
+  height: 39px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #11101b;
+}
+.price-tools button.measure-tool[aria-pressed="true"] {
+  border-color: #bc9af7;
+  color: #dfcafa;
+  background: #3c2b57;
+}
+.ruler-help {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 95%;
+  text-align: center;
+  background: #211c30ed;
+  border-radius: 6px;
+  color: #d5baff;
+  font-size: 12px;
+  padding: 5px 9px;
+}
+.ruler-region:not([hidden]) ~ .ruler-help {
+  display: none;
+}
+.ruler-card,
+.ruler-region {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+.ruler-region {
+  background: var(--tint);
+  border: 1px dashed var(--measure);
+}
+.ruler-card {
+  font-size: 12px;
+  line-height: 1.55;
+  color: white;
+  border: 1px solid var(--measure);
+  border-radius: 8px;
+  padding: 8px 30px 8px 10px;
+  background: #121726ef;
+  white-space: pre-line;
+  max-width: 100%;
+  box-shadow: 0 4px 16px #0003;
+  font-variant-numeric: tabular-nums;
+}
+.ruler-card output {
+  display: block;
+}
+.ruler-card output::first-line {
+  color: var(--measure);
+  font-weight: 700;
+}
+.ruler-card button {
+  pointer-events: auto;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #eee;
+  font-size: 19px;
+}
+@container (max-width:550px) {
+  .basis-detail .price-tools > div:first-child {
+    flex: 1 1 auto;
+  }
+  .basis-detail .price-tools .price-frames {
+    order: 2;
+    flex: 1 0 100%;
+  }
+  .basis-detail .price-tools .basis-metrics {
+    order: 3;
+  }
+}

@@ -1,4 +1,4 @@
-# Future 3.4.0 trên Railway với Turso
+# Future 3.5.0 trên Railway với Turso
 
 ## Nâng cấp từ Turso 3.2.0 hoặc 3.3.0
 
@@ -32,7 +32,7 @@ Nếu cần giữ dữ liệu hiện tại, hãy sao lưu và hoàn thành phầ
 Chỉ dùng nếu muốn giữ dữ liệu cũ. Nếu khởi động app với Turso trống trước, Future sẽ tạo tài khoản mới. Công cụ nhập sẽ từ chối ghi đè.
 
 1. Tạo bản sao SQLite nhất quán của depth.sqlite. Nếu chạy trên Windows, dừng ứng dụng trước, sao chép cả thư mục data gồm cả các tệp -wal và -shm nếu có. Nếu chỉ có bản đang chạy trên Railway, hãy lấy bản sao lưu SQLite ra ngoài trước khi triển khai mới. Không đưa thư mục data lên Git.
-2. Trên máy có bản sao, giải nén Future 3.4.0, cài Node.js 24 và chạy npm ci trong thư mục có package.json.
+2. Trên máy có bản sao, giải nén Future 3.5.0, cài Node.js 24 và chạy npm ci trong thư mục có package.json.
 3. Tạo tệp .env.turso ở đó, mỗi dòng là một biến. Thay cả hai giá trị mẫu. Tệp này chỉ dùng cho lệnh nhập dưới đây.
 
 ```dotenv

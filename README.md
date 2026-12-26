@@ -1,10 +1,17 @@
-# Future 3.4.0
+# Future 3.5.0
 
-## Nâng cấp từ 3.3.0
+## Nâng cấp từ 3.4.0
+
+- Giữ nguyên biến môi trường Railway và database. Không cần nhập lại dữ liệu. Khi tự cài đặt, chạy npm ci rồi npm run build và npm start.
+- Basis Recovery và Basis Pump mở tab Basis với biểu đồ đường. Chọn Chart để xem nến như trong Cảnh báo → Biến động giá. Các tab dùng chung kiểu gạch chân.
+- Chart luôn mở ở 15m. Có thể chuyển sang 1m, 5m, 15m, 1h hoặc 4h. Giá và Vol phía trên giữ theo khung tín hiệu gốc. Di chuột lên nến để xem OHLC và mức thay đổi so với giá đóng cửa nến trước. Màu chữ theo màu nến.
+- Lúc cảnh báo chỉ lấy dữ liệu đến thời điểm báo. Nếu nến chưa đóng, phần đã qua được tổng hợp từ nến 1m. Vạch tím nằm đúng giờ báo, ví dụ 09:00 trên M15 nằm ngay sau nến 08:45. Hiện tại dùng WebSocket Binance và REST dự phòng. Nếu tín hiệu đã nằm ngoài vùng hiển thị, chọn Lúc cảnh báo.
+- Nhấn vào biểu đồ để kéo và thu phóng, nhấn ra ngoài để cuộn trang. Tải ban đầu 300 nến, kéo gần đầu lịch sử để tải đến 600, 900 rồi tối đa 1.000 nếu sàn có đủ dữ liệu. Đóng Chart sẽ dừng kết nối riêng của biểu đồ. Không lưu nến này vào Turso.
+- Giữ Shift và kéo hoặc chọn thước rồi kéo hay chạm hai điểm để đo. Kết quả gồm phần trăm, mức chênh giá, số khoảng nến, thời gian và khối lượng USDT. Khối lượng tính từ nến sớm hơn đến trước nến muộn hơn. Nếu đo trong một nến thì dùng khối lượng nến đó. Nhấn × hoặc Esc để xóa.
+
+## Các thay đổi của 3.4.0
 
 - Giữ nguyên database, biến Railway và một replica. Chạy npm ci rồi npm run build nếu tự cài đặt. Dockerfile đã có hai bước này. Turso và SQLite tự bổ sung bảng coin_tags, không cần nhập lại.
-- Vào Cảnh báo → Biến động giá, chọn tên coin để mở Chart, Data hoặc Volume. Đổi khung 1m, 5m, 15m, 1h, 4h độc lập với tín hiệu gốc. Chart chọn khung tín hiệu nếu có, nếu không dùng 15m. Chỉ số giá và Vol giữ nguyên theo nến phát cảnh báo.
-- Lúc cảnh báo hiển thị tối đa 300 nến trước mốc và phần nến đang hình thành nếu mốc nằm giữa hai biên. Nến cuối dở dang tổng hợp từ dữ liệu 1m đã đóng. Hiện tại dùng WebSocket Binance và REST dự phòng. Vạch tím gắn vào nến chứa thời điểm cảnh báo, có nhãn giờ kết thúc tín hiệu theo giờ Việt Nam. Nếu tín hiệu nằm ngoài vùng đang xem, chọn Lúc cảnh báo để quay về. Di chuột để xem OHLC, kéo để dịch, cuộn hoặc chụm để thu phóng.
 - Data dùng Long/Short và Lịch sử Order Book giống Basis. Volume dùng dữ liệu hiện tại của 7 sàn. Biểu đồ dùng [TradingView Lightweight Charts™](https://www.tradingview.com/) © 2026 TradingView, Inc. với giấy phép Apache 2.0 đi kèm.
 - Thẻ Order Book hiển thị BASIS xanh da trời, PUMP kèm khung phát tín hiệu xanh lá và MANUAL xám bạc khi bấm thêm thủ công. Một coin có thể có nhiều tag. Mỗi tag chỉ hiện một lần và giữ nguyên khi đổi cấu hình. Xóa hoặc hết hạn sẽ xóa tag. Coin cũ chưa lưu nguồn sẽ không có nhãn cho đến tín hiệu mới. Nhấn thẻ để xem thời gian còn lại và gia hạn.
 - Bỏ tùy chọn bỏ qua đăng nhập localhost. Thu hồi phiên tự động không dùng mật khẩu cũ, giữ các phiên đăng nhập thông thường và ghi nhớ 7/30/90 ngày.

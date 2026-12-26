@@ -1,3 +1,4 @@
+import { Tabs } from "../../client/components/Tabs.jsx";
 import { PriceChart } from "../alerts/PriceChart.jsx";
 import Volume from "../volume/Volume.jsx";
 import BasisData from "./basis-data.jsx";
@@ -7,11 +8,13 @@ import Copy from "../../client/components/copy.jsx";
 import { titles, date, metrics } from "./display.js";
 import { Chart } from "./Chart.jsx";
 
-const tabs = ["Chart", "Data", "Volume"];
+const priceTabs = ["Chart", "Data", "Volume"],
+  basisTabs = ["Basis", ...priceTabs];
 function Detail({ hit, close, actions, coin, HistoryPanel }) {
   const price = hit.kind === "price";
   const title = price ? "Chi tiết biến động giá" : "Chi tiết Basis";
-  const [tab, selectTab] = useState("Chart");
+  const tabs = price ? priceTabs : basisTabs;
+  const [tab, selectTab] = useState(tabs[0]);
   const [live, mode] = useState(false),
     [view, setView] = useState({ count: 30, offset: 0 });
   useEffect(() => {
@@ -32,40 +35,14 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
         aria-label={title}
       >
         <header className="row">
-          <div role="tablist" aria-label={title} className="basis-subtabs">
-            {tabs.map((name) => (
-              <button
-                key={name}
-                role="tab"
-                id={"basis-tab-" + name}
-                aria-controls="basis-panel"
-                aria-selected={tab === name}
-                tabIndex={tab === name ? 0 : -1}
-                onClick={() => selectTab(name)}
-                onKeyDown={(e) => {
-                  if (
-                    !["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)
-                  )
-                    return;
-                  e.preventDefault();
-                  const offset = e.key === "ArrowRight" ? 1 : -1;
-                  const next =
-                    e.key === "Home"
-                      ? tabs[0]
-                      : e.key === "End"
-                        ? tabs.at(-1)
-                        : tabs[
-                            (tabs.indexOf(name) + offset + tabs.length) %
-                              tabs.length
-                          ];
-                  selectTab(next);
-                  document.getElementById("basis-tab-" + next)?.focus();
-                }}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            items={Object.fromEntries(tabs.map((k) => [k, k]))}
+            value={tab}
+            change={selectTab}
+            label={title}
+            controls="basis-panel"
+            group="detail-tabs"
+          />
           <button
             autoFocus
             className="close"
@@ -78,7 +55,7 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
         <main
           role="tabpanel"
           id="basis-panel"
-          aria-labelledby={"basis-tab-" + tab}
+          aria-labelledby={"basis-panel-" + tab}
         >
           {" "}
           <h2>
@@ -104,8 +81,8 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
               actions={actions}
             />
           )}
-          {tab === "Chart" && price && <PriceChart hit={hit} />}
-          {tab === "Chart" && !price && (
+          {tab === "Chart" && <PriceChart hit={hit} />}
+          {tab === "Basis" && (
             <>
               {" "}
               <div className="row basis-tools">

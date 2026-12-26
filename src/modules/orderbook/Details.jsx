@@ -1,3 +1,4 @@
+import { Tabs } from "../../client/components/Tabs.jsx";
 import { CoinPicker } from "./CoinPicker.jsx";
 import Volume from "../volume/Volume.jsx";
 import { useOption } from "../../client/AccountOptions.jsx";
@@ -29,25 +30,14 @@ function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
             ×
           </button>
         </div>
-        <nav>
-          {["Tường ±5%", "Tường ±10%", "Long/Short", "Lịch sử", "Volume"].map(
-            (v, i) => (
-              <button
-                key={i}
-                className={tab === i ? "on" : ""}
-                onClick={(e) => {
-                  setTab(i);
-                  e.currentTarget.scrollIntoView({
-                    block: "nearest",
-                    inline: "nearest",
-                  });
-                }}
-              >
-                {v}
-              </button>
-            ),
-          )}
-        </nav>
+        <Tabs
+          group="book-tabs"
+          label="Order Book"
+          items={["Tường ±5%", "Tường ±10%", "Long/Short", "Lịch sử", "Volume"]}
+          value={tab}
+          change={setTab}
+          width={116}
+        />
       </header>
       <main key={tab}>
         {tab === 3 && (

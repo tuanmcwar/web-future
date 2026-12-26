@@ -1,3 +1,4 @@
+import { Tabs } from "../../client/components/Tabs.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { Ratio } from "../analytics/Ratio.jsx";
 import { label } from "../../shared/frames.js";
@@ -159,17 +160,13 @@ export default function BasisData({ hit, coin, HistoryPanel, actions }) {
   return (
     <div className="basis-data">
       <div className="data-bar">
-        <div className="data-choice">
-          {["Long/Short", "Lịch sử"].map((title, i) => (
-            <button
-              key={title}
-              aria-pressed={history === !!i}
-              onClick={() => choose(!!i)}
-            >
-              {title}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          label="Dữ liệu"
+          items={["Long/Short", "Lịch sử"]}
+          value={+history}
+          change={(i) => choose(!!i)}
+          width={112}
+        />
         {!history && (
           <div className="data-choice">
             {["5m", "15m", "30m", "1h", "4h"].map((f) => (

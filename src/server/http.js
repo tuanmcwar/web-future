@@ -102,21 +102,13 @@ const server = createServer(async (req, res) => {
       return reply(alerts.view(q.get("page")));
     if (path === "/basis")
       return reply(basisApp.view(q.get("kind"), q.get("page")));
-    if (path === "/price-chart" && req.method === "GET") {
-      const s = q.get("s"),
-        t = Number(q.get("t"));
-      if (
-        !store.db
-          .prepare("SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?")
-          .get(q.get("source"), t, s)
-      )
-        return reply({ error: "Không tìm thấy cảnh báo giá." }, 404);
-      return reply(await candles(s, q.get("frame"), t, q.get("live") === "1"));
-    }
-    if (path === "/basis-ratios" && req.method === "GET") {
+    if (
+      ["/price-chart", "/basis-ratios"].includes(path) &&
+      req.method === "GET"
+    ) {
       const s = q.get("s"),
         t = Number(q.get("t")),
-        kind = q.get("kind");
+        kind = q.get("kind") || "price";
       const exists =
         kind === "price"
           ? store.db
@@ -126,6 +118,23 @@ const server = createServer(async (req, res) => {
               .prepare("SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?")
               .get(kind, t, s);
       if (!exists) return reply({ error: "Không tìm thấy tín hiệu." }, 404);
+      if (path === "/price-chart") {
+        const page = {
+          before: q.has("before") ? Number(q.get("before")) : null,
+          limit: Number(q.get("limit") ?? 300),
+        };
+        return reply(
+          await candles(
+            s,
+            q.get("frame"),
+            t,
+            q.get("live") === "1",
+            undefined,
+            Date.now(),
+            page,
+          ),
+        );
+      }
       const abort = new AbortController();
       res.once("close", () => abort.abort());
       try {

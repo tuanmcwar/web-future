@@ -1,24 +1,107 @@
-:where(.detail-drawer) nav {
+.workspace .tab-strip {
+  --unit: max(var(--min-cell, 60px), calc(100% / var(--count)));
+  width: calc(var(--count) * var(--cell));
+  max-width: 100%;
+  min-width: 0;
   display: flex;
-  gap: clamp(14px, 2vw, 28px);
-  overflow-x: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #534765 transparent;
-}
-:where(.detail-drawer) nav button {
-  white-space: nowrap;
-  margin-right: 0;
   flex: none;
+  position: relative;
+  height: 40px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  gap: 0;
+  background: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
 }
-
-@media (max-width: 600px) {
-  :where(.detail-drawer) nav {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 9px;
+.workspace .tab-strip::-webkit-scrollbar {
+  display: none;
+}
+.workspace .tab-strip > button[role="tab"] {
+  flex: 0 0 var(--unit);
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  height: 36px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.workspace .tab-strip > button[aria-selected="true"] {
+  color: #faf9ff;
+  font-weight: 700;
+}
+.workspace .tab-strip > button[role="tab"]:focus-visible {
+  outline: 2px solid #ab8ae2;
+  outline-offset: -2px;
+}
+@media (hover: hover) {
+  .workspace .tab-strip > button[role="tab"]:hover {
+    color: #faf9ff;
+    background: #b58bff1c;
   }
-  :where(.detail-drawer) nav button {
-    padding: 10px 0 8px;
+}
+.workspace .tab-strip::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--unit);
+  height: 2px;
+  border-radius: 2px;
+  background: #bb95ff;
+  transform: translateX(calc(100% * var(--active))) scaleX(0.8);
+  transition: transform 200ms ease;
+  pointer-events: none;
+}
+.workspace .brand.alert-tabs {
+  max-width: calc(100vw - var(--rail) - 22px);
+  height: 40px;
+  padding-block: 0;
+}
+.workspace .alert-tabs .tab-strip {
+  flex-shrink: 1;
+  --min-cell: 86px;
+}
+.workspace .tab-strip.book-tabs {
+  --min-cell: 100px;
+  margin-top: 9px;
+}
+.workspace .tab-strip.detail-tabs {
+  flex-shrink: 1;
+  margin-bottom: -5px;
+}
+.workspace .tab-strip.channel-tabs {
+  margin-bottom: 14px;
+}
+@media (max-width: 760px) {
+  .workspace .brand.alert-tabs {
+    max-width: calc(100vw - 58px);
+    padding-inline: 0;
+  }
+  .workspace .tab-strip > button[role="tab"] {
     font-size: 12px;
+  }
+  .workspace .tab-strip.book-tabs {
+    --min-cell: 86px;
+  }
+  .workspace .tab-strip.detail-tabs {
+    --min-cell: 57px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace .tab-strip::after {
+    transition: none;
   }
 }

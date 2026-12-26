@@ -246,25 +246,6 @@
   gap: 22px;
   max-width: none;
 }
-.alert-tabs button {
-  font-size: 15px;
-  font-weight: 500;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--muted);
-  padding: 12px 2px;
-  border-bottom: 2px solid transparent;
-}
-.alert-tabs button[aria-pressed="true"] {
-  font-weight: 650;
-  color: #f8f5ff;
-  border-color: #b68afa;
-}
-.alert-tabs button:hover {
-  color: white;
-  background: transparent;
-}
 .hit-actions {
   display: flex;
   justify-content: flex-end;

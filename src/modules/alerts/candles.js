@@ -10,6 +10,7 @@ export async function candles(
   live,
   get = request,
   now = Date.now(),
+  { before = null, limit = 300 } = {},
 ) {
   if (
     !Object.hasOwn(chartSteps, frame) ||
@@ -39,7 +40,22 @@ export async function candles(
     }
     return result;
   }
-  const bars = await read(frame, 300, live ? end : boundary - 1);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 300)
+    throw Error("Số nến không hợp lệ.");
+  if (before !== null) {
+    if (
+      !Number.isSafeInteger(before) ||
+      before <= 0 ||
+      before % step !== 0 ||
+      before > end
+    )
+      throw Error("Mốc tải nến không hợp lệ.");
+    return { bars: await read(frame, limit, before - 1), partial: false };
+  }
+  const bars =
+    partial && limit === 1
+      ? []
+      : await read(frame, limit - Number(partial), live ? end : boundary - 1);
   if (partial) {
     const count = (end - boundary) / 60000;
     const parts = await read("1m", count, end - 1, boundary);
@@ -51,6 +67,9 @@ export async function candles(
       high: Math.max(...parts.map((b) => b.high)),
       low: Math.min(...parts.map((b) => b.low)),
       close: parts.at(-1).close,
+      ...(parts.every((p) => p.volume != null)
+        ? { volume: parts.reduce((v, p) => v + p.volume, 0) }
+        : {}),
     });
   }
   if (

@@ -1,3 +1,4 @@
+import { Tabs } from "../../client/components/Tabs.jsx";
 import React, { useEffect, useState } from "react";
 import { Actions } from "../alerts/Entries.jsx";
 import Copy from "../../client/components/copy.jsx";
@@ -10,11 +11,13 @@ export default function Basis(props) {
     <div className="report alerts basis">
       <div className="brand alert-tabs">
         <strong>Basis</strong>
-        {Object.entries(titles).map(([k, v]) => (
-          <button key={k} aria-pressed={kind === k} onClick={() => choose(k)}>
-            {v}
-          </button>
-        ))}
+        <Tabs
+          label="Basis"
+          items={titles}
+          width={156}
+          value={kind}
+          change={choose}
+        />
       </div>
       <Panel key={kind} kind={kind} {...props} />
     </div>

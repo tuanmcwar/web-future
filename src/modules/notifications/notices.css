@@ -84,27 +84,12 @@
     grid-template-columns: 1fr;
   }
 }
-.preferences .channel-tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid #383649;
-  border-radius: 11px;
-  background: #11101b;
-  margin: 0 0 16px;
-}
-.channel-tabs button,
 .preferences .reset-appearance {
   font-size: 14px;
   background: none;
   color: #b9b5cd;
   border: 1px solid transparent;
   padding: 8px 18px;
-}
-.channel-tabs button[aria-selected="true"] {
-  background: #382950;
-  color: white;
-  border-color: #71599b;
 }
 .preferences .reset-appearance {
   padding: 6px;
