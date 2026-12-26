@@ -339,16 +339,43 @@ export function tradingDesk(
     return current;
   }
   async function verify(call) {
-    const [mode, account] = await Promise.all([
-      call("v1/positionSide/dual"),
-      call("v3/account"),
-    ]);
-    check(
-      mode.dualSidePosition === false &&
-        account.canTrade === true &&
-        !account.multiAssetsMargin,
-      "Chọn One-way, Single Asset và kiểm tra quyền Futures.",
-    );
+    // Account Information V3 reports balances, not trading permissions.
+    const config = await call("v1/accountConfig");
+    const flag = (value) => {
+      if (value === true || value === "true") return true;
+      if (value === false || value === "false") return false;
+      return undefined;
+    };
+    const trading = flag(config.canTrade);
+    let dual = flag(config.dualSidePosition);
+    let multi = flag(config.multiAssetsMargin);
+    if (dual === undefined)
+      dual = flag((await call("v1/positionSide/dual")).dualSidePosition);
+    if (multi === undefined)
+      multi = flag((await call("v1/multiAssetsMargin")).multiAssetsMargin);
+    const issues = [];
+    if (dual === true)
+      issues.push("Tài khoản đang dùng Hedge Mode. Web chỉ hỗ trợ One-way.");
+    if (multi === true)
+      issues.push(
+        "Tài khoản đang dùng Multi-Assets. Web chỉ hỗ trợ Single Asset.",
+      );
+    if (trading === false)
+      issues.push(
+        "Binance báo tài khoản chưa được phép giao dịch Futures (canTrade=false).",
+      );
+    const missing = Object.entries({
+      canTrade: trading,
+      dualSidePosition: dual,
+      multiAssetsMargin: multi,
+    })
+      .filter(([, value]) => value === undefined)
+      .map(([name]) => name);
+    if (missing.length)
+      issues.push(
+        "Chưa xác minh được cấu hình Binance (" + missing.join(", ") + ").",
+      );
+    check(!issues.length, issues.join(" "));
   }
   const handle = async (input, valid) => {
     const cmd = input.action;

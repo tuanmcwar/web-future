@@ -1,4 +1,8 @@
-# Future 4.0.0-beta.7
+# Future 4.0.0-beta.8
+
+## Sửa lỗi kiểm tra tài khoản Binance
+
+Bản beta.8 kiểm tra canTrade và chế độ tài khoản qua GET /fapi/v1/accountConfig. Số dư vẫn đọc từ GET /fapi/v3/account. Web thông báo riêng khi gặp Hedge Mode, Multi-Assets, tài khoản bị hạn chế hoặc dữ liệu thiếu. Không tự thay đổi chế độ trên sàn.
 
 ## Bảo mật · IP máy chủ
 

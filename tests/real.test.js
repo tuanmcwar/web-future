@@ -38,11 +38,14 @@ function fake() {
   const call = async (path, params = {}, method = "GET") => {
     if (method !== "GET") writes.push([path, params, method]);
     switch (path) {
-      case "v1/positionSide/dual":
-        return { dualSidePosition: false };
-      case "v3/account":
+      case "v1/accountConfig":
         return {
           canTrade: true,
+          dualSidePosition: false,
+          multiAssetsMargin: false,
+        };
+      case "v3/account":
+        return {
           assets: [{ asset: "USDT", availableBalance: "400" }],
           positions: [],
         };
@@ -365,4 +368,60 @@ test("Telegram đợi TP khớp hoàn toàn, không gửi trùng hoặc lẫn t�
   assert.equal(sent.length, 1);
   assert.match(sent[0], /DEMO.*BTCUSDT/);
   assert.match(sent[0], /10.00%/);
+});
+
+test("Cấu hình Binance tách biệt số dư V3 và không cho gửi lệnh khi thiếu quyền", async (t) => {
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c);
+  const { call, writes } = fake();
+  let flags = {
+    canTrade: true,
+    dualSidePosition: false,
+    multiAssetsMargin: false,
+  };
+  const read = async (path, ...params) => {
+    if (path === "v1/accountConfig") return flags;
+    if (path === "v1/positionSide/dual") return { dualSidePosition: false };
+    if (path === "v1/multiAssetsMargin") return { multiAssetsMargin: false };
+    return call(path, ...params);
+  };
+  const api = tradingDesk(
+    store,
+    { read: () => ({ values: {} }) },
+    { TRADING_MASTER_KEY: "ab".repeat(32) },
+    () => read,
+  );
+  const request = {
+    action: "check",
+    mode: "DEMO",
+    revision: "",
+    ...credentials,
+  };
+  for (const [key, value, message] of [
+    ["dualSidePosition", true, /Hedge Mode/],
+    ["multiAssetsMargin", true, /Multi-Assets/],
+    ["canTrade", false, /canTrade=false/],
+    ["canTrade", undefined, /Chưa xác minh.*canTrade/],
+  ]) {
+    const saved = flags;
+    flags = { ...flags, [key]: value };
+    await assert.rejects(api(request, ok), message);
+    flags = saved;
+  }
+  flags = {
+    canTrade: "true",
+    dualSidePosition: "false",
+    multiAssetsMargin: "false",
+  };
+  await api(request, ok);
+  flags = { canTrade: true };
+  const { revision } = await api({ ...request, action: "save" }, ok);
+  const { nonce } = await api({ action: "book" }, ok);
+  flags = { canTrade: false };
+  await assert.rejects(
+    api({ ...order, mode: "DEMO", confirm: "DEMO", nonce, revision }, ok),
+    /canTrade=false/,
+  );
+  assert.equal(writes.length, 0);
 });
