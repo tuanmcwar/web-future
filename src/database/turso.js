@@ -194,7 +194,18 @@ export async function cloudStore(
       throw Error("Dữ liệu Turso chưa được nhập đầy đủ.");
     revision = before.revision;
     // 3.2.0 databases already have user accounts and sessions.
-    await client.batch([schema.options, schema.tags], "write");
+    await client.batch(
+      [
+        schema.options,
+        schema.tags,
+        schema.trading,
+        schema.real,
+        schema.connection,
+        schema.tradeWatch,
+        schema.paper,
+      ],
+      "write",
+    );
     await restore(client, db, tables);
     if ((await state(client))?.revision !== revision)
       throw Error("Dữ liệu thay đổi khi tải. Hãy khởi động lại Future.");
@@ -278,7 +289,15 @@ export async function migrate(source, client) {
     try {
       for (const t of tables) {
         if (
-          ["user_preferences", "coin_tags"].includes(t.name) &&
+          [
+            "user_preferences",
+            "coin_tags",
+            "trading_demo_keys",
+            "trading_real_keys",
+            "trading_connection",
+            "trading_watch",
+            "paper_orders",
+          ].includes(t.name) &&
           !source
             .prepare(
               "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",

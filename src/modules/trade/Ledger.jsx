@@ -1,0 +1,208 @@
+import { columns, total } from "./columns.js";
+import { remaining, signedCost } from "./costs.js";
+import { PositionDialog } from "./Protection.jsx";
+import React, { useState } from "react";
+import { Tabs } from "../../client/components/Tabs.jsx";
+import { money, price } from "./model.js";
+export const profit = (p, quote) =>
+  quote ? (quote - p.entry) * p.qty * (p.side === "LONG" ? 1 : -1) : null;
+export function Ledger({ ledger, tab, change, select, serverNow }) {
+  const { rows, act, quotes, busy } = ledger;
+  const cols = columns(tab);
+  const shown =
+    tab === 3
+      ? ledger.orderHistory || []
+      : rows.filter((p) => tab === 3 || p.status === tab);
+  const [dialog, open] = useState(null);
+  const current =
+    dialog &&
+    rows.find(
+      (r) =>
+        r.id === dialog.position.id &&
+        r.status === 0 &&
+        r.version === dialog.position.version,
+    );
+  const currentMark = current && quotes[current.symbol]?.last;
+  return (
+    <section className="trade-card trade-ledger">
+      <Tabs
+        label={"Sổ " + ledger.mode}
+        items={["Vị thế", "Lệnh chờ", "Lịch sử vị thế", "Lịch sử lệnh"]}
+        width={132}
+        value={tab}
+        change={change}
+      />
+      <div style={{ overflowX: "auto" }}>
+        <table className={tab === 2 ? "closed-positions" : ""}>
+          <thead>
+            <tr>
+              {cols.map(({ i, title }) => (
+                <th key={i}>{tab === 3 && i === 2 ? "Giá khớp" : title}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((p) => {
+              const waiting = ["tp", "sl"]
+                .filter((k) => p[k + "TriggeredAt"] != null)
+                .join("/")
+                .toUpperCase();
+              const live = p.status < 2,
+                q = quotes[p.symbol],
+                rate = live ? q?.rate : p.rateSnapshot;
+              const settling =
+                p.fundingDue != null &&
+                p.fundingDue <= (p.closedAt ?? serverNow());
+              const mark = quotes[p.symbol]?.mark,
+                pnl = p.pnl ?? (p.status === 0 ? profit(p, mark) : null);
+              const net = total(p);
+              const cells = [
+                <td>
+                  <button onClick={() => select(p.symbol)}>{p.symbol}</button>
+                </td>,
+                <td
+                  className={
+                    p.fill ? (p.side === "BUY" ? "LONG" : "SHORT") : p.side
+                  }
+                >
+                  {p.side}
+                </td>,
+
+                <td>{price(p.entry)}</td>,
+                <td>
+                  {money(p.margin)}
+                  <br />
+                  {p.leverage ? p.marginMode + " ×" + p.leverage : ""}
+                </td>,
+                <td>{price(p.qty)}</td>,
+                <td>
+                  <span className="LONG">
+                    {price(p.tp)} {p.tp ? p.tpType : ""}
+                  </span>
+                  <br />
+                  <span className="SHORT">
+                    {price(p.sl)} {p.sl ? p.slType : ""}
+                  </span>
+                </td>,
+                <td>{price(p.exit)}</td>,
+                <td>{price(p.status === 0 ? mark : null)}</td>,
+                <td className={pnl > 0 ? "LONG" : pnl < 0 ? "SHORT" : ""}>
+                  {money(pnl)}
+                </td>,
+                <td>
+                  <span className={rate > 0 ? "LONG" : rate < 0 ? "SHORT" : ""}>
+                    {Number.isFinite(rate)
+                      ? (rate * 100).toFixed(6) + "%"
+                      : "—"}
+                  </span>
+                  {live && q?.nextFundingTime
+                    ? " || ⏳ " + remaining(q.nextFundingTime, serverNow())
+                    : null}
+                </td>,
+                <td>
+                  <span
+                    className={
+                      p.funding > 0 ? "LONG" : p.funding < 0 ? "SHORT" : ""
+                    }
+                  >
+                    {settling ? "Đang đối soát" : signedCost(p.funding)}
+                  </span>{" "}
+                  /{" "}
+                  <span className={p.fees ? "SHORT" : ""}>
+                    {signedCost(p.fees == null ? null : -p.fees)}
+                  </span>
+                </td>,
+                <td className={net > 0 ? "LONG" : net < 0 ? "SHORT" : ""}>
+                  {settling ? "Đang đối soát" : money(net)}
+                </td>,
+                <td>
+                  {
+                    [
+                      waiting ? waiting + " Limit chờ khớp" : "Đang mở",
+                      "Chờ khớp",
+                      p.label
+                        ? p.label
+                        : p.reason === "manual"
+                          ? "Đã đóng"
+                          : p.reason?.toUpperCase(),
+                      "Đã hủy",
+                    ][p.status]
+                  }
+                </td>,
+                <td>
+                  {tab === 0 ? (
+                    <>
+                      <button
+                        disabled={busy}
+                        onClick={() =>
+                          open({ position: { ...p, mode: ledger.mode } })
+                        }
+                      >
+                        Sửa TP/SL
+                      </button>{" "}
+                      <button
+                        disabled={!mark || busy}
+                        title={"Đóng " + ledger.mode + " bằng Market"}
+                        onClick={() =>
+                          open({
+                            position: { ...p, mode: ledger.mode },
+                            closing: true,
+                          })
+                        }
+                      >
+                        Đóng
+                      </button>
+                    </>
+                  ) : tab === 1 ? (
+                    <>
+                      <button
+                        disabled={busy || !p.canCancel}
+                        onClick={() =>
+                          act("cancel", { id: p.id, version: p.version })
+                        }
+                      >
+                        Hủy
+                      </button>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </td>,
+              ];
+              return (
+                <tr key={p.id}>
+                  {cols.map(({ i }) =>
+                    React.cloneElement(cells[i], { key: i }),
+                  )}
+                </tr>
+              );
+            })}
+            {!shown.length && (
+              <tr>
+                <td colSpan={cols.length}>
+                  {"Chưa có dữ liệu " + ledger.mode}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+      {current && (
+        <PositionDialog
+          {...dialog}
+          mark={currentMark}
+          pnl={profit(current, currentMark)}
+          cancel={() => open(null)}
+          save={(x) => {
+            act(dialog.closing ? "close" : "edit", {
+              id: current.id,
+              version: current.version,
+              ...x,
+            });
+            open(null);
+          }}
+        />
+      )}
+    </section>
+  );
+}

@@ -11,8 +11,8 @@ form {
   width: min(380px, 94vw);
 }
 form input {
-  background: #101019;
-  border: 1px solid #46425d;
+  background: var(--base);
+  border: 1px solid var(--edge);
   border-radius: 7px;
   padding: 12px;
   margin: 14px 0 20px;
@@ -23,8 +23,8 @@ form .small {
   color: var(--muted);
 }
 form .small button {
-  background: #7147ba;
-  color: white;
+  background: var(--focus);
+  color: var(--text);
 }
 .toast {
   position: fixed;
@@ -32,9 +32,9 @@ form .small button {
   bottom: 7vh;
   transform: translateX(-50%);
   padding: 14px 20px;
-  border: 1px solid #72608f;
+  border: 1px solid var(--muted);
   border-radius: 10px;
-  background: #292438;
+  background: var(--control);
   z-index: 12;
   min-width: 250px;
   text-align: center;

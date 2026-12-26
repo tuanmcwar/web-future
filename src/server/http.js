@@ -1,3 +1,6 @@
+import { tradingDesk } from "../modules/trade/real.js";
+import { exchange } from "../modules/trade/real-api.js";
+import { market } from "../modules/trade/market.js";
 import { candles } from "../modules/alerts/candles.js";
 import { multiVolume } from "../modules/volume/volume.js";
 import { analytics } from "../modules/analytics/analytics.js";
@@ -38,7 +41,14 @@ async function readPayload(req) {
   } catch {}
   throw Error("Dữ liệu không hợp lệ");
 }
+
+const desk = tradingDesk(store, auth.options, process.env, exchange, notices);
+setInterval(() => {
+  if (!store.healthy || store.healthy())
+    desk.tick().catch(() => console.warn("Chưa kiểm tra được khớp TP/SL."));
+}, 5000).unref();
 const assets = {
+  "/credits": ["credits.html", "text/html"],
   "/": ["index.html", "text/html"],
   "/ui.js": ["ui.js", "text/javascript"],
   "/ui.css": ["ui.css", "text/css"],
@@ -91,6 +101,30 @@ const server = createServer(async (req, res) => {
     const session = auth.lookup(req, ctx, true);
     if (!session) return reply({ error: "Vui lòng đăng nhập lại." }, 401);
     const valid = () => auth.lookup(req, ctx)?.id === session.id;
+    if (path === "/trade-market" && req.method === "GET") {
+      const s = symbolOf(q.get("s") || "");
+      const now = Date.now(),
+        selected = Number(q.get("at")) || now;
+      if (selected > now + 5000 || selected < now - 86400000)
+        throw Error("Chọn lại coin để lấy giá M15.");
+      const mode = q.get("mode");
+      const call = exchange({}, mode);
+      return reply(
+        await market(
+          s,
+          q.get("frame"),
+          Math.min(now, selected),
+          q.get("tick") === "1" ? 2 : 300,
+          (path) =>
+            call(
+              "v1/klines",
+              Object.fromEntries(new URLSearchParams(path.split("?")[1])),
+              "GET",
+              false,
+            ),
+        ),
+      );
+    }
     if (path === "/volume" && req.method === "GET") {
       const coin = q.get("coin") || "";
       if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
@@ -206,6 +240,21 @@ const server = createServer(async (req, res) => {
       return reply({}, 404);
     const input = await readPayload(req);
     if (!valid()) return reply({}, 401);
+    if (["tradeBotView", "tradeBotSave", "tradeBotTest"].includes(input.op)) {
+      if (!auth.isAdmin(session))
+        return reply({ error: "Chỉ Admin được cấu hình bot." }, 403);
+      if (input.op === "tradeBotSave")
+        await auth.confirmAdmin(req, input.password);
+      if (!valid()) return reply({}, 401);
+      return reply(await notices.bot(input));
+    }
+    if (input.op === "trading") {
+      if (!auth.isAdmin(session) || session.automatic)
+        return reply({ error: "Cần đăng nhập Admin." }, 403);
+      if (["save", "check", "remove"].includes(input.action))
+        await auth.confirmAdmin(req, input.password);
+      return reply(await desk(input, valid));
+    }
     if (input.op === "saveOptions")
       return reply(auth.options.update(input.patch, input.seed === true));
     if (["noticeView", "noticeSave", "noticeTest"].includes(input.op)) {

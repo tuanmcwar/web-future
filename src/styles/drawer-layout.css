@@ -4,7 +4,7 @@ aside:where(.detail-drawer) {
   top: var(--detail-gap);
   bottom: 0;
   width: 69%;
-  background: #171622;
+  background: var(--shell);
   border: 1px solid var(--line);
   border-radius: 16px 0 0 0;
   display: flex;
@@ -53,9 +53,9 @@ aside:where(.detail-drawer) {
 }
 :where(.detail-drawer) nav button:hover {
   background: transparent;
-  color: white;
+  color: var(--text);
 }
 :where(.detail-drawer) nav .on {
-  color: white;
+  color: var(--text);
   border-bottom: 2px solid white;
 }

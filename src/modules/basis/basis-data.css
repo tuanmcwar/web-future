@@ -19,28 +19,28 @@
 }
 .data-choice {
   padding: 3px;
-  border: 1px solid #39354b;
+  border: 1px solid var(--line);
   border-radius: 10px;
-  background: #11101b;
+  background: var(--base);
   gap: 2px;
 }
 .data-choice button {
   padding: 7px 13px;
-  color: #aaa7bc;
+  color: var(--muted);
   background: none;
   border-color: transparent;
 }
 .data-choice button[aria-pressed="true"] {
-  color: white;
-  background: #36294e;
-  border-color: #795b9c;
+  color: var(--text);
+  background: var(--selected);
+  border-color: var(--focus);
 }
 .data-choice button:hover {
-  color: white;
+  color: var(--text);
 }
 .signal-pager {
   margin: 15px 0 4px;
-  color: #bbb6cc;
+  color: var(--muted);
   font-size: 13px;
 }
 .signal-pager button,
@@ -49,29 +49,29 @@
   padding: 8px 12px;
 }
 .signal-pager button:first-child:not(:disabled) {
-  color: #d7baff;
+  color: var(--soft);
 }
 .basis-data .signal-note {
-  color: #c4a4ff;
+  color: var(--soft);
   font-size: 13px;
   margin: 12px 0;
   line-height: 1.4;
 }
 .basis-data .analysis .table tr.signal-match td,
 .basis-data .analysis .table tr.signal-match td:first-child {
-  background: #392951;
+  background: var(--selected);
   font-weight: 600;
 }
 .basis-data tr.signal-match td:first-child {
-  box-shadow: inset 3px 0 #b88aff;
+  box-shadow: inset 3px 0 var(--accent);
 }
 .basis-data section.compare.signal-match {
-  background: #2d2341;
-  border-color: #ae80eb;
-  box-shadow: inset 3px 0 #bb8aff;
+  background: var(--selected);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
 }
 .basis-data section.compare.signal-match :is(td, th):last-child {
-  background: #3b2c52;
+  background: var(--selected);
 }
 .basis-data .compare,
 .basis-data .signal-match {
@@ -82,14 +82,14 @@
 }
 .basis-data .inactive-book {
   padding: 32px 14px;
-  color: #bbb6cc;
+  color: var(--muted);
   text-align: center;
-  background: #1d1c2b;
+  background: var(--raised);
   border-radius: 12px;
   margin-top: 18px;
 }
 .basis-data .inactive-book button {
-  color: #d2b6ff;
+  color: var(--soft);
 }
 @container (max-width:620px) {
   .data-choice button,

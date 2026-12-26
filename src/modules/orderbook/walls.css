@@ -10,7 +10,7 @@
 }
 .wall-filter div {
   display: flex;
-  background: #11101a;
+  background: var(--base);
   padding: 3px;
   border-radius: 9px;
   border: 1px solid var(--line);
@@ -22,12 +22,12 @@
   color: var(--muted);
 }
 .wall-filter button[aria-pressed="true"] {
-  color: #e1ccff;
-  background: #36274e;
-  border-color: #704ea1;
+  color: var(--soft);
+  background: var(--selected);
+  border-color: var(--focus);
 }
 .wall-filter button:hover {
-  color: white;
+  color: var(--text);
 }
 @media (max-width: 760px) {
   :where(.detail-drawer) > nav {

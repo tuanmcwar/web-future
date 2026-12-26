@@ -2,7 +2,7 @@
   --rail: 244px;
   --detail-gap: 10px;
   height: 100%;
-  background: #11101a;
+  background: var(--base);
 }
 .workspace.compact {
   --rail: 68px;

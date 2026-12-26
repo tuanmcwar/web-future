@@ -62,5 +62,11 @@ export function useMarketEvents(setNodes) {
       clearInterval(t);
     };
   }, [setNodes]);
-  return { ticks, rev, online, now };
+  return {
+    ticks,
+    rev,
+    online,
+    now,
+    serverNow: () => Date.now() + delta.current,
+  };
 }

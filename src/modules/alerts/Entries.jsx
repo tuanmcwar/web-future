@@ -31,6 +31,7 @@ export function Actions({ s, added, busy, removeCoin, addCoin }) {
       </button>
       <button
         type="button"
+        className="coin-add"
         title={add}
         aria-label={add}
         disabled={added || busy}

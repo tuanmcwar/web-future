@@ -36,7 +36,7 @@
 }
 .vdesk {
   padding-top: 15px;
-  color: #eef1fa;
+  color: var(--text);
   font-size: 14px;
 }
 .vdesk .vtools,
@@ -54,13 +54,13 @@
 .vdesk p,
 .vdesk .vlegend,
 .vdesk th {
-  color: #a5aabe;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 400;
 }
 .vdesk .vtools div {
   margin-left: auto;
-  background: #282837;
+  background: var(--hover);
   border-radius: 9px;
   padding: 3px;
 }
@@ -71,15 +71,15 @@
 }
 .vdesk .vtools button:first-of-type:not(div button),
 .vdesk .vtools button[aria-pressed="true"] {
-  background: #eef0fb;
-  color: #151522;
+  background: var(--text);
+  color: var(--shell);
   font-weight: 600;
 }
 .vdesk input:not([type="checkbox"]) {
   width: 155px;
   padding: 9px 12px;
-  background: #252632;
-  border: 1px solid #353746;
+  background: var(--control);
+  border: 1px solid var(--line);
   border-radius: 7px;
 }
 .vgrid {
@@ -90,8 +90,8 @@
 .vgrid section {
   min-width: 0;
   padding: 16px;
-  background: #12151d;
-  border: 1px solid #2a2e3b;
+  background: var(--inset);
+  border: 1px solid var(--control);
   border-radius: 12px;
 }
 .vdesk .vheading {
@@ -100,7 +100,7 @@
   flex-wrap: wrap;
 }
 .vdesk .vheading b {
-  color: #bcc5d8;
+  color: var(--muted);
   font-weight: 500;
 }
 .vdesk .vu {
@@ -127,7 +127,7 @@
   overflow: hidden;
   background: #485363;
   color: white;
-  box-shadow: inset 0 0 0 1px #12151d;
+  box-shadow: inset 0 0 0 1px var(--inset);
 }
 .vtile.vu {
   background: #10b785;
@@ -191,7 +191,7 @@
 .vdesk td,
 .vdesk th {
   text-align: right;
-  border-bottom: 1px solid #2a2e39;
+  border-bottom: 1px solid var(--control);
   padding: 0 9px;
   height: 54px;
 }
@@ -202,11 +202,11 @@
   position: sticky;
   left: 0;
   text-align: left;
-  background: #12151d;
+  background: var(--inset);
   font-weight: 600;
 }
 .vdesk tr.vsel td {
-  background: #282b3b;
+  background: var(--control);
 }
 .vdesk td img {
   vertical-align: middle;
@@ -222,7 +222,7 @@
   right: 0;
   top: 24px;
   z-index: 1;
-  background: #252635;
+  background: var(--control);
   border-radius: 10px;
   padding: 12px;
   width: 160px;
@@ -257,8 +257,8 @@
   min-height: 32px;
 }
 .vwrap .vdesk .vtools > button {
-  background: #ece7ff;
-  color: #211a35;
+  background: var(--text);
+  color: var(--raised);
   font-weight: 600;
 }
 .vdesk th,

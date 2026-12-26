@@ -1,8 +1,17 @@
+import { themes } from "./themes.js";
+import { settings as tradeSettings } from "../modules/trade/model.js";
 import { intervals } from "../modules/search/filter.js";
 
 // Preserve drafts (including an empty threshold) without accepting arbitrary
 // objects. The search endpoint still validates a complete scan separately.
 export function optionValue(key, value) {
+  if (
+    key === "theme" &&
+    typeof value === "string" &&
+    (value === "auto" || Object.hasOwn(themes, value))
+  )
+    return value;
+  if (key === "tradeDefaults") return tradeSettings(value);
   if (key === "scene" && ["off", "snow", "noel", "tet"].includes(value))
     return value;
   if (key === "wallTop" && [5, 10].includes(value)) return value;

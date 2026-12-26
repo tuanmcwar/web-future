@@ -12,8 +12,8 @@
 .workspace aside.detail-drawer {
   top: var(--detail-gap);
   border: 0;
-  border-top: 2px solid #59566e;
-  border-left: 2px solid #59566e;
+  border-top: 2px solid var(--edge);
+  border-left: 2px solid var(--edge);
   border-radius: 16px 0 0 0;
   box-shadow: -6px -5px 22px #05050dad;
   width: min(var(--preferred-width), calc(100vw - 16px));
@@ -43,10 +43,10 @@
   height: 52px;
   width: 4px;
   border-radius: 6px;
-  background: #656079;
+  background: var(--edge);
 }
 .drawer-grip:is(:hover, :active, :focus-visible):before {
-  background: #c19afa;
+  background: var(--accent);
 }
 .detail-drawer:has(.drawer-grip:active) {
   user-select: none;
@@ -73,7 +73,7 @@ body .delete-head button.close {
 body button.close:is(:hover, :focus-visible),
 body .delete-head button.close:hover {
   background: #b6283a;
-  color: white;
+  color: var(--text);
   border-color: #d13b4e;
 }
 @media (max-width: 760px) {

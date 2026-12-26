@@ -132,7 +132,7 @@ function Chart({ hit, view, setView, live }) {
         ? "#54dfb6"
         : negative
           ? "#ff7a88"
-          : "#c6c3d2";
+          : "var(--subtle)";
     const f = Y(x.f),
       i = Y(x.i);
 
@@ -195,7 +195,7 @@ function Chart({ hit, view, setView, live }) {
                   x2={w - 12}
                   y1={Y(p)}
                   y2={Y(p)}
-                  stroke="#343343"
+                  stroke="var(--grid)"
                 />
                 <text x={73} y={Y(p) + 4} textAnchor="end">
                   {price(p)}
@@ -214,9 +214,9 @@ function Chart({ hit, view, setView, live }) {
                   y="34"
                   width="52"
                   height={h - 78}
-                  fill="#ae89ff21"
+                  fill="var(--accent)" fillOpacity=".13"
                 />
-                <text x={X(k)} y="22" fill="#c7a6ff" textAnchor="middle">
+                <text x={X(k)} y="22" fill="var(--accent)" textAnchor="middle">
                   Tín hiệu
                 </text>
               </g>
@@ -227,14 +227,14 @@ function Chart({ hit, view, setView, live }) {
             x2={X(j)}
             y1="36"
             y2={h - 45}
-            stroke="#888499"
+            stroke="var(--edge)"
             strokeDasharray="3 4"
           />
           {["i", "f"].map((field) => (
             <path
               key={field}
               fill="none"
-              stroke={field === "i" ? "#fafafa" : "#48bffa"}
+              stroke={field === "i" ? "var(--text)" : "#48bffa"}
               strokeWidth={field === "i" ? 3 : 2}
               d={rows
                 .map(
@@ -281,7 +281,7 @@ function Chart({ hit, view, setView, live }) {
                   </text>
                 )}
                 {visible.has(k) && (
-                  <text y={h - 18} fill={running ? color : "#afacbf"}>
+                  <text y={h - 18} fill={running ? color : "var(--muted)"}>
                     {clock(x.t - M)}
                   </text>
                 )}

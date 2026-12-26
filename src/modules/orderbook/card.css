@@ -5,11 +5,11 @@
   cursor: grab;
 }
 :where(.react-flow__node) article:hover {
-  border-color: #6a6381;
+  border-color: var(--muted);
 }
 :where(.react-flow__node) article.picked {
-  border-color: #a66bfa;
-  box-shadow: 0 0 0 2px #9963ff20;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb,var(--accent) 13%,transparent);
 }
 :where(.react-flow__node) article h3 {
   min-width: 0;
@@ -51,8 +51,8 @@ article .source-tags {
   background: #4ade8017;
 }
 .source-tags .source-manual {
-  color: #ccd1dc;
-  background: #cbd5e117;
+  color: var(--subtle);
+  background: color-mix(in srgb,var(--subtle) 9%,transparent);
 }
 
 .depth-ratio {
@@ -62,7 +62,7 @@ article .source-tags {
   border-radius: 6px;
   overflow: hidden;
   background: var(--r);
-  color: #10101c;
+  color: var(--inset);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

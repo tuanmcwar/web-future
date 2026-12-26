@@ -3,7 +3,7 @@ button.copy-code.nodrag {
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  color: #a8a4ba;
+  color: var(--muted);
   cursor: pointer;
   min-width: 27px;
   width: 27px;
@@ -17,8 +17,8 @@ button.copy-code.nodrag {
 }
 button.copy-code.nodrag:hover,
 button.copy-code.nodrag:focus-visible {
-  color: #c49cff;
-  background: #33294b;
+  color: var(--soft);
+  background: var(--selected);
 }
 button.copy-code.nodrag.copied {
   color: var(--g);

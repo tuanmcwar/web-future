@@ -3,7 +3,7 @@
   font-size: 18px;
 }
 .eyebrow {
-  color: var(--violet);
+  color: var(--accent);
   font-weight: 600;
   font-size: 12px;
   letter-spacing: 1px;
@@ -35,7 +35,7 @@ th:first-child {
 }
 .center td:first-child {
   text-align: center;
-  background: #252337;
+  background: var(--control);
 }
 .pager {
   flex-wrap: wrap;

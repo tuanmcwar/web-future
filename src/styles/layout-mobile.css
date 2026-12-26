@@ -19,7 +19,7 @@
     left: 10px;
     top: 14px;
     z-index: 5;
-    background: #222030;
+    background: var(--control);
     padding: 8px;
   }
   .rail {

@@ -176,6 +176,14 @@ export function identity(store) {
     lookup,
     clean,
     options,
+    async confirmAdmin(req, password) {
+      const u = account();
+      if (!u || u.initial)
+        throw Error(
+          "Đổi mật khẩu mặc định trong Cài đặt → Bảo mật trước khi dùng API.",
+        );
+      await verify(req, u, password, u.username);
+    },
     isAdmin: (session) => session?.user_id === userId && !!account(),
   };
 }

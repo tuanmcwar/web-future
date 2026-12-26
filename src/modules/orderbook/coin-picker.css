@@ -33,11 +33,11 @@
   white-space: nowrap;
 }
 .coin-trigger:hover {
-  color: #dbcbff;
+  color: var(--soft);
   background: none;
 }
 .coin-trigger svg {
-  color: var(--violet);
+  color: var(--accent);
   flex: none;
   transition: transform 0.15s;
 }
@@ -52,8 +52,8 @@
   left: -4px;
   width: min(330px, calc(96vw - 58px));
   max-height: calc(100dvh - 110px);
-  background: #211f2e;
-  border: 1px solid #8363ae;
+  background: var(--raised);
+  border: 1px solid var(--focus);
   border-radius: 15px;
   box-shadow: 0 16px 40px #03020b9e;
   padding: 8px;
@@ -61,7 +61,7 @@
     500 15px/1.4 "Segoe UI",
     Arial,
     sans-serif;
-  color: #f5f2fc;
+  color: var(--text);
 }
 .coin-count,
 .coin-options [role="option"] {
@@ -78,15 +78,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #161521;
+  background: var(--shell);
   color: var(--muted);
-  border: 1px solid #443e54;
+  border: 1px solid var(--edge);
   border-radius: 9px;
   padding: 0 12px;
   margin: 0 10px 11px;
 }
 .coin-filter:focus-within {
-  border-color: #8363ae;
+  border-color: var(--focus);
 }
 .coin-filter input {
   font-size: 15px;
@@ -94,7 +94,7 @@
   border: none;
   background: none;
   outline: none;
-  color: #f2effb;
+  color: var(--text);
   padding: 9px 0;
   width: 100%;
   min-width: 0;
@@ -108,7 +108,7 @@
   max-height: 320px;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: #655775 transparent;
+  scrollbar-color: var(--edge) transparent;
 }
 .coin-options [role="option"] {
   min-height: 43px;
@@ -119,13 +119,13 @@
   overflow-wrap: anywhere;
 }
 .coin-options [role="option"]:is(:hover, .is-active) {
-  background: #302c42;
+  background: var(--hover);
 }
 .coin-options [aria-selected="true"] {
-  background: #42345d !important;
+  background: var(--selected) !important;
 }
 .coin-options [aria-selected="true"] span {
-  color: #c59dff;
+  color: var(--soft);
   font-size: 19px;
 }
 .coin-empty {
@@ -142,4 +142,36 @@
   .coin-filter input {
     font-size: 16px;
   }
+}
+.coin-picker {
+  z-index: 6;
+  display: inline-block;
+}
+.coin-popup {
+  z-index: 10;
+  background-color: var(--raised);
+  isolation: isolate;
+}
+.book-detail > header > .row {
+  position: relative;
+  z-index: 2;
+}
+.book-detail > header > .book-tabs {
+  z-index: 1;
+}
+.trade-page .coin-popup {
+  left: 0;
+  max-width: calc(100vw - 46px);
+  max-height: min(470px, 60dvh);
+}
+.trade-page .coin-filter input {
+  border: none;
+  padding: 10px 0;
+  background: transparent;
+  text-align: left;
+}
+.trade-page .trade-chart button.coin-trigger {
+  font-size: 17px;
+  color: inherit;
+  padding: 7px 0;
 }

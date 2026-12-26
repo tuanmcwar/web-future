@@ -39,17 +39,17 @@
     color 0.15s;
 }
 .workspace .tab-strip > button[aria-selected="true"] {
-  color: #faf9ff;
+  color: var(--text);
   font-weight: 700;
 }
 .workspace .tab-strip > button[role="tab"]:focus-visible {
-  outline: 2px solid #ab8ae2;
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 @media (hover: hover) {
   .workspace .tab-strip > button[role="tab"]:hover {
-    color: #faf9ff;
-    background: #b58bff1c;
+    color: var(--text);
+    background: color-mix(in srgb,var(--accent) 11%,transparent);
   }
 }
 .workspace .tab-strip::after {
@@ -60,7 +60,7 @@
   width: var(--unit);
   height: 2px;
   border-radius: 2px;
-  background: #bb95ff;
+  background: var(--accent);
   transform: translateX(calc(100% * var(--active))) scaleX(0.8);
   transition: transform 200ms ease;
   pointer-events: none;

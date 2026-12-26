@@ -1,5 +1,5 @@
 import { paint } from "./art.js";
-import { launch, fire } from "./fireworks.js";
+import { launch, fire, advanceFireworks } from "./fireworks.js";
 
 const between = (lo, hi) => lo + (hi - lo) * Math.random();
 const winter = [
@@ -13,7 +13,7 @@ const winter = [
   "tree",
 ];
 const spring = ["mai", "dao", "lixi", "mai", "dao"];
-function particles(mode, w, h) {
+export function particles(mode, w, h) {
   const items = [];
   const density = Math.min(1.7, (w * h) / 920000);
   if (mode !== "tet") {
@@ -41,7 +41,9 @@ function particles(mode, w, h) {
       const z = Math.random();
       items.push({
         kind,
-        size: (petal ? 11 : 20) + z * 17,
+        size:
+          ((petal ? 11 : 20) + z * 17) *
+          (kind === "mai" || kind === "lixi" ? 1.5 : 1),
         speed: 26 + z * 37,
         opacity: 0.54 + z * 0.4,
         spin: petal ? between(-1, 1) : 0,
@@ -67,9 +69,7 @@ export function animate(canvas, mode) {
     frameId,
     last = null,
     elapsed = 0,
-    burst = null,
-    low = true,
-    next = 0.55;
+    show = { bursts: [], low: true, next: 0.55 };
   function resize() {
     const width = canvas.clientWidth,
       height = canvas.clientHeight;
@@ -96,7 +96,7 @@ export function animate(canvas, mode) {
     items = list;
     w = width;
     h = height;
-    burst = null;
+    show.bursts.length = 0;
   }
   function step(now) {
     frameId = requestAnimationFrame(step);
@@ -106,16 +106,8 @@ export function animate(canvas, mode) {
     elapsed += dt;
     c.clearRect(0, 0, w, h);
     if (mode === "tet") {
-      if (elapsed >= next) {
-        burst = launch(w, h, low);
-        low = !low;
-        next = elapsed + between(3, 6);
-      }
-      if (burst) {
-        burst.age += dt;
-        if (burst.age < 3) fire(c, burst);
-        else burst = null;
-      }
+      advanceFireworks(show, elapsed, w, h);
+      for (const burst of show.bursts) fire(c, burst);
     }
     const wind = 10 * Math.sin(elapsed * 0.66);
     for (const f of items) {

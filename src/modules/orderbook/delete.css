@@ -1,9 +1,9 @@
 .delete-coin {
   width: min(400px, calc(100vw - 32px));
   padding: 23px;
-  background: #191825;
-  color: #f4f2ff;
-  border: 1px solid #3c394d;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
   border-radius: 15px;
   box-shadow: 0 18px 70px #0007;
 }
@@ -36,17 +36,17 @@
   min-width: 0;
 }
 .delete-head .close {
-  color: #bbb7ce;
+  color: var(--muted);
   margin-left: auto;
   padding: 1px 6px;
 }
 .delete-head .close:hover {
   color: white;
-  background: #302e40;
+  background: var(--line);
 }
 .delete-coin p {
   margin: 18px 0 23px;
-  color: #d1cddd;
+  color: var(--subtle);
   font-size: 15px;
   line-height: 1.65;
 }

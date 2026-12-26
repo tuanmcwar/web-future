@@ -6,7 +6,8 @@
   width: calc(100% - var(--rail));
   height: 100%;
   background:
-    radial-gradient(ellipse at 52% -15%, #1d1d36, transparent 65%), #101019;
+    radial-gradient(ellipse at 52% -15%, var(--selected), transparent 65%),
+    var(--base);
 }
 .workspace > .season-layer ~ .report {
   background: transparent;
@@ -16,11 +17,11 @@
 }
 .workspace > .season-layer ~ .brand,
 .workspace > .season-layer ~ .report .brand {
-  background: #15141f;
+  background: var(--shell);
 }
 .workspace > .season-layer ~ .welcome {
   padding: 16px;
-  background: #11101af5;
+  background: color-mix(in srgb, var(--inset) 96%, transparent);
   border-radius: 14px;
 }
 .workspace .season-settings h2 {
@@ -40,20 +41,20 @@
   display: flex;
   flex-direction: column;
   cursor: pointer;
-  border: 1px solid #3b394e;
+  border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
-  background: #201f2e;
+  background: var(--raised);
   transition: border-color 0.18s;
 }
 .season-grid label:hover {
-  border-color: #807496;
+  border-color: var(--muted);
 }
 .season-grid label.selected,
 .season-grid label:focus-within {
-  border-color: #bc99ff;
-  box-shadow: 0 0 0 1px #bc99ff;
-  background: #292339;
+  border-color: var(--soft);
+  box-shadow: 0 0 0 1px var(--soft);
+  background: var(--control);
 }
 .season-grid canvas {
   width: 100%;
@@ -69,7 +70,7 @@
 .season-grid label > span {
   margin: 0 16px 17px;
   font-size: 14px;
-  color: #c0bdcf;
+  color: var(--muted);
   line-height: 1.45;
 }
 .workspace .season-grid input[type="checkbox"] {
@@ -112,5 +113,72 @@
   .workspace .preferences .brand.alert-tabs {
     width: calc(100vw - 58px);
     gap: 0;
+  }
+}
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 30px;
+}
+.season-settings .theme-grid button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: 14px;
+  font-weight: 600;
+}
+.theme-grid button > span {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  grid-column: 1/-1;
+  height: 60px;
+  padding: 10px 12px;
+  border-radius: 7px;
+  background:
+    radial-gradient(ellipse at 75% 155%, var(--swatch), transparent 70%),
+    linear-gradient(130deg, var(--swatch-bg), var(--swatch-panel));
+}
+.theme-grid b {
+  width: 7px;
+  background: var(--swatch);
+  border-radius: 2px;
+  height: 42%;
+}
+.theme-grid b:nth-child(2) {
+  height: 75%;
+}
+.theme-grid b:nth-child(3) {
+  height: 58%;
+}
+.season-settings .theme-grid button:is(:hover, [aria-pressed="true"]) {
+  border-color: var(--swatch);
+  color: var(--swatch);
+  background: var(--swatch-panel);
+}
+.workspace > .season-layer {
+  background: radial-gradient(
+    ellipse at 53% 60%,
+    var(--selected),
+    var(--base) 82%
+  );
+}
+.workspace[data-theme="sunrise"],
+.workspace[data-theme="sunset"] {
+  background: radial-gradient(
+    ellipse at 60% 105%,
+    var(--selected),
+    var(--base) 75%
+  );
+}
+@container (max-width:540px) {
+  .theme-grid {
+    grid-template-columns: 1fr 1fr;
   }
 }

@@ -11,7 +11,7 @@
   grid-column: span 2;
 }
 .basis .alert-live input {
-  accent-color: #bc99ff;
+  accent-color: var(--soft);
   vertical-align: middle;
 }
 .basis .alert-grid .basis-name {
@@ -21,10 +21,10 @@
   padding: 4px 0;
   min-width: 0;
   font-size: 14px;
-  color: #f5f3ff;
+  color: var(--text);
 }
 .basis .basis-name:hover {
-  color: #c8a5ff;
+  color: var(--soft);
   text-decoration: underline;
 }
 .workspace aside.basis-detail {
@@ -60,7 +60,7 @@
   min-height: 38px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #1e1d2b;
+  background: var(--raised);
 }
 .basis-metrics b {
   display: block;
@@ -70,31 +70,31 @@
 .basis-metrics b:not(.red, .green),
 .basis-info,
 .basis-key {
-  color: #f2effe;
+  color: var(--text);
 }
 .basis-tools > div:not(.basis-metrics) {
   display: flex;
   border: 1px solid var(--line);
   border-radius: 9px;
-  background: #11101b;
+  background: var(--base);
   padding: 3px;
 }
 .basis-tools button {
   background: none;
   border: 1px solid transparent;
-  color: #b6b2c6;
+  color: var(--muted);
   font-size: 14px;
   padding: 7px 12px;
 }
 .basis-tools button[aria-pressed="true"] {
-  background: #372950;
-  border-color: #745695;
-  color: white;
+  background: var(--selected);
+  border-color: var(--focus);
+  color: var(--text);
 }
 .basis-scroll {
   overflow: auto;
-  scrollbar-color: #514766 transparent;
-  background: #11101b;
+  scrollbar-color: var(--focus) transparent;
+  background: var(--base);
   border: 1px solid var(--line);
   border-radius: 12px;
 }
@@ -102,18 +102,18 @@
   display: block;
   width: 100%;
   font: 12px Arial;
-  fill: #b9b6c9;
+  fill: var(--muted);
   cursor: crosshair;
 }
 .basis-label {
   paint-order: stroke;
-  stroke: #11101b;
+  stroke: var(--base);
   stroke-width: 4px;
   font-weight: 600;
 }
 .basis-info {
   padding: 14px;
-  background: #222032;
+  background: var(--control);
   border-radius: 10px;
   font-variant-numeric: tabular-nums;
 }
@@ -360,8 +360,8 @@
     box-shadow 0.15s;
 }
 .basis-scroll:focus {
-  border-color: #ba91ff;
-  box-shadow: 0 0 0 1px #ad7cfb60;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent);
 }
 .basis-scroll svg {
   height: 100%;

@@ -12,7 +12,7 @@
   width: 100%;
   padding: 22px 26px;
   border-radius: 14px;
-  background: #1a1927;
+  background: var(--panel);
   border: 1px solid var(--line);
 }
 .finder fieldset {
@@ -25,7 +25,7 @@
 .finder .counts,
 .finder details,
 .scan-progress {
-  color: #ada9c0;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.65;
 }
@@ -34,13 +34,13 @@
   width: auto;
   min-width: 0;
   margin: 0;
-  border: 1px solid #403e54;
+  border: 1px solid var(--edge);
   border-radius: 7px;
-  background: #12111d;
+  background: var(--inset);
   padding: 9px 12px;
   font-size: 14px;
   font-weight: 500;
-  accent-color: #b497ff;
+  accent-color: var(--accent);
 }
 .finder label,
 .finder .timebar,
@@ -62,19 +62,19 @@
   display: flex;
   padding: 3px;
   border-radius: 9px;
-  border: 1px solid #39354b;
-  background: #12111c;
+  border: 1px solid var(--line);
+  background: var(--inset);
 }
 .segments button {
   background: none;
   border-color: transparent;
-  color: #bbb7ce;
+  color: var(--muted);
   padding: 7px 13px;
 }
 .segments button[aria-pressed="true"] {
-  background: #382851;
-  border-color: #75589e;
-  color: #ebdbff;
+  background: var(--selected);
+  border-color: var(--focus);
+  color: var(--text);
 }
 .finder input[type="checkbox"],
 .finder input[type="radio"] {
@@ -106,7 +106,7 @@
 }
 .rules.headings {
   font-size: 13px;
-  color: #acabc0;
+  color: var(--muted);
   padding: 8px 0 11px;
 }
 .threshold {
@@ -127,14 +127,14 @@
   margin: 21px 0 0;
 }
 .finder .run {
-  background: #ae8df7;
-  color: #140f21;
+  background: var(--accent);
+  color: var(--ink);
   font-weight: 700;
   margin-left: auto;
   padding-inline: 24px;
 }
 .finder .run:hover {
-  background: #c3acff;
+  background: var(--soft);
 }
 .scan-progress {
   margin-top: 20px;
@@ -142,13 +142,13 @@
 .scan-progress progress {
   width: 100%;
   height: 9px;
-  accent-color: #b495ff;
+  accent-color: var(--accent);
 }
 .found {
   margin-top: 20px;
 }
 .found .row span {
-  color: #bcb9cf;
+  color: var(--muted);
   font-size: 14px;
 }
 .finder .counts {
@@ -171,7 +171,7 @@
 }
 .found th button:hover,
 .found .symbol:hover {
-  color: var(--violet);
+  color: var(--accent);
 }
 .found .symbol {
   font-weight: 600;
@@ -198,7 +198,7 @@
 }
 .workspace .past {
   width: min(900px, calc(100% - var(--rail)));
-  box-shadow: 0 0 0 200vw #08071399;
+  box-shadow: 0 0 0 200vw color-mix(in srgb,var(--inset) 60%,transparent);
 }
 .past main {
   container-type: inline-size;
@@ -248,7 +248,7 @@
   .found :is(td, th):first-child {
     position: sticky;
     left: 0;
-    background: #201f30;
+    background: var(--control);
   }
   .found :is(td, th) {
     padding: 9px;

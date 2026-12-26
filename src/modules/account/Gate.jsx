@@ -122,6 +122,12 @@ export function Gate({ children }) {
             </details>
           </>
         )}
+        <a
+          style={{ fontSize: 12, color: "var(--muted)", textAlign: "center" }}
+          href="/credits"
+        >
+          Thông tin thư viện
+        </a>
       </form>
     </div>
   );

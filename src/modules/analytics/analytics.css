@@ -27,7 +27,7 @@
 .ratio-list > div {
   border-radius: 12px;
   border: 1px solid var(--line);
-  background: #1c1b29;
+  background: var(--raised);
   padding: 15px;
   overflow-wrap: anywhere;
 }
@@ -53,7 +53,7 @@
 .analysis .table :is(td, th):first-child {
   position: sticky;
   left: 0;
-  background: #201e2e;
+  background: var(--raised);
 }
 @container (max-width:720px) {
   .insights,

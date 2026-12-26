@@ -1,9 +1,9 @@
 i {
   display: inline-grid;
   place-items: center;
-  color: #c2a0ff;
+  color: var(--soft);
   font: bold 20px Arial;
-  background: #302544;
+  background: var(--selected);
   border-radius: 8px;
   width: 33px;
   height: 33px;
@@ -15,7 +15,7 @@ section,
 .table {
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: #191825;
+  background: var(--panel);
 }
 .row {
   display: flex;
@@ -60,7 +60,7 @@ footer {
   line-height: 1.6;
 }
 .mid strong {
-  color: #eeecfc;
+  color: var(--text);
 }
 .bar {
   background: var(--r);
@@ -72,7 +72,7 @@ footer {
 .bar div {
   background: var(--g);
   height: 100%;
-  border-right: 2px solid #191825;
+  border-right: 2px solid var(--panel);
 }
 footer {
   margin-top: 12px;
@@ -81,7 +81,7 @@ footer {
   color: var(--muted);
 }
 footer span + span {
-  color: var(--violet);
+  color: var(--accent);
 }
 .empty {
   color: var(--muted);
@@ -108,5 +108,5 @@ footer span + span {
 .welcome h2 {
   display: block;
   margin: 15px 0 10px;
-  color: white;
+  color: var(--text);
 }

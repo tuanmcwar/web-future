@@ -1,0 +1,236 @@
+.workspace[data-scene="tet"] {
+  --line: #534125;
+  --violet: #ffcf58;
+  --muted: #d3c19f;
+  color: #fff5dc;
+  background: #16110a;
+}
+.workspace[data-scene="tet"] .rail,
+.workspace[data-scene="tet"]:has(.report):before,
+.workspace[data-scene="tet"] .brand,
+.workspace[data-scene="tet"] .report .brand {
+  background: #1c160e;
+  border-color: #493820;
+}
+.workspace[data-scene="tet"] .rail button {
+  color: #deceaf;
+}
+.workspace[data-scene="tet"] .rail .rail-title,
+.workspace[data-scene="tet"] .brand strong,
+.workspace[data-scene="tet"] .alerts h2 {
+  color: #ffe297;
+}
+.workspace[data-scene="tet"] .rail .rail-title > span,
+.workspace[data-scene="tet"] .rail .account-link b {
+  background: #523a11;
+  color: #ffd453;
+}
+.workspace[data-scene="tet"] .rail button[aria-current] {
+  background: linear-gradient(105deg, #5b4013, #3c290d);
+  color: #ffda70;
+  border-color: #98712b;
+}
+.workspace[data-scene="tet"] .tab-strip button[role="tab"] {
+  color: #c4b596;
+}
+.workspace[data-scene="tet"] .tab-strip button[aria-selected="true"] {
+  color: #ffda69;
+}
+.workspace[data-scene="tet"] .tab-strip:after {
+  background: #ffcf48;
+}
+.workspace[data-scene="tet"] .season-settings {
+  background: linear-gradient(135deg, #282014, #211910);
+  border-color: #5e4825;
+}
+.workspace[data-scene="tet"] .season-grid label {
+  background: #302617;
+  border-color: #594829;
+}
+.workspace[data-scene="tet"] .season-grid label.selected {
+  background: #463111;
+  border-color: #ffd453;
+  box-shadow:
+    0 0 0 1px #ffd453,
+    0 0 18px #ffb62c1e;
+}
+.workspace[data-scene="tet"] .season-grid label.selected strong {
+  color: #ffda61;
+}
+.workspace[data-scene="tet"] .season-grid label > span {
+  color: #ebddbd;
+}
+.workspace[data-scene="tet"] .season-grid input {
+  accent-color: #ffcc44;
+}
+.workspace[data-scene="tet"] .season-layer {
+  background: radial-gradient(
+    ellipse at 53% 60%,
+    #452707 0%,
+    #281807 46%,
+    #120f0a 100%
+  );
+}
+.workspace[data-scene="tet"] .season-grid label.selected canvas {
+  filter: sepia(0.28) saturate(1.32);
+}
+.workspace[data-scene="tet"] .react-flow__node article {
+  background: #241c12;
+  border-color: #775528;
+  box-shadow: 0 8px 26px #09050050;
+}
+.workspace[data-scene="tet"] article i {
+  background: #503914;
+  color: #ffda79;
+}
+.workspace[data-scene="tet"] .mid strong,
+.workspace[data-scene="tet"] article h3 {
+  color: #ffeab1;
+}
+.workspace[data-scene="tet"] .react-flow__controls-button,
+.workspace[data-scene="tet"] .react-flow__controls .add {
+  background: #302415;
+  color: #ffd973;
+  border: 1px solid #584323;
+}
+.workspace[data-scene="tet"] .react-flow__attribution {
+  color: #99866b;
+}
+.workspace[data-scene="tet"]
+  :is(.rail button, .tab-strip button[role="tab"]):hover {
+  background-color: #ffcd5020;
+  color: #ffe69a;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .rail button[aria-current],
+    .wall-filter button[aria-pressed="true"],
+    .segments button[aria-pressed="true"],
+    .basis-tools button[aria-pressed="true"],
+    .group-time,
+    .keep,
+    .center td,
+    .vdesk tr.vsel td,
+    .account-panel [role="status"]
+  ) {
+  background-color: #493515;
+  border-color: #987128;
+  color: #ffdb77;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .group-time b,
+    .alerts h3,
+    .wall-filter button:hover,
+    .alert-grid .price-name,
+    .alert-grid .basis-name
+  ) {
+  color: #ffe8ae;
+}
+.workspace[data-scene="tet"] .switch[aria-checked="true"] span {
+  background: #d69a25;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .rail button:hover,
+    .alert-grid tr:hover td,
+    .season-grid label:hover,
+    .react-flow__node article:hover
+  ) {
+  border-color: #bc8d37;
+}
+.workspace[data-scene="tet"] .react-flow__node article.picked {
+  border-color: #ffd364;
+  box-shadow: 0 0 0 2px #ffd36438;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .report form,
+    .report section,
+    .found,
+    .detail-drawer,
+    .welcome,
+    .table,
+    .compare,
+    .vgrid section,
+    .hamburger,
+    .vdesk tr > :nth-child(2),
+    .vdesk details div
+  ) {
+  background-color: #241c12;
+  border-color: var(--line);
+}
+.workspace[data-scene="tet"] .detail-drawer {
+  border-color: #76592b;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .alert-grid th,
+    .basis-info,
+    .alert-grid tr:hover td,
+    .vtools div,
+    .basis-metrics > div,
+    .actions button:not(.red),
+    .detail-drawer .pager button
+  ) {
+  background: #352a18;
+  border-color: #574122;
+}
+.workspace[data-scene="tet"] .alert-grid td {
+  background: #241c12;
+}
+.workspace[data-scene="tet"]
+  :is(
+    form input,
+    select,
+    .wall-filter div,
+    .segments,
+    .basis-tools > div:not(.basis-metrics),
+    .vdesk input:not([type="checkbox"])
+  ):not([type="checkbox"], [type="color"], [type="range"]) {
+  background-color: #191309;
+  border-color: #584425;
+  color: #fff3d4;
+}
+.workspace[data-scene="tet"]
+  :is(
+    .save-alert,
+    .finder .run,
+    .auth-box .auth-primary,
+    .vwrap .vdesk .vtools > button,
+    .vdesk .vtools button[aria-pressed="true"]
+  ) {
+  background: #ffd05a;
+  color: #2d1b04;
+  border-color: #ffc443;
+}
+.workspace[data-scene="tet"]
+  :is(.save-alert, .finder .run, .auth-box .auth-primary):hover {
+  background: #ffe291;
+}
+.workspace[data-scene="tet"] input {
+  accent-color: #ffcc44;
+}
+.workspace[data-scene="tet"] .drawer-grip:hover:before {
+  background: #efbf50;
+}
+.workspace[data-scene="tet"] ~ .overlay :is(form, section) {
+  background: #241c12;
+  border-color: #745523;
+}
+.workspace[data-scene="tet"] ~ .overlay form input {
+  background: #191309;
+  border-color: #584425;
+}
+.workspace[data-scene="tet"] ~ .overlay form .small button {
+  background: #ffcc44;
+  color: #251900;
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace[data-scene="tet"] .react-flow__node article.depth-alarm {
+    border-color: #ff354f;
+    box-shadow:
+      0 0 0 2px #ff354f,
+      0 0 12px #ff263f99;
+  }
+}

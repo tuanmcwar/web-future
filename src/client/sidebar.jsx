@@ -6,9 +6,12 @@ export const pages = {
   basis: "Basis",
   alerts: "Cảnh báo",
   search: "Tìm kiếm",
+  trade: "Trade",
   settings: "Cài đặt",
 };
 const paths = {
+  trade:
+    "M5 3v5m0 8v5M2 8h6v8H2zM13 2v3m0 9v5M10 5h6v9h-6zM21 7v5m0 6v4M19 12h4v6h-4z",
   settings:
     "M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   basis: "M3 3v18h18M4 16l5-7 4 5 8-10M16 4h5v5",

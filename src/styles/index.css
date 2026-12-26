@@ -1,3 +1,4 @@
+@import "../modules/trade/trade.css";
 @import "../modules/volume/volume.css";
 @import "../modules/account/account.css";
 @import "../modules/notifications/notices.css";
@@ -42,4 +43,93 @@
   background: #261622;
   color: #ffd4df;
   border-radius: 10px;
+}
+:root {
+  accent-color: var(--accent);
+  scrollbar-color: var(--edge) var(--base);
+}
+.workspace .tab-strip > button[aria-selected="true"],
+.workspace .tab-strip > button[role="tab"]:hover {
+  color: var(--accent);
+}
+.workspace :is(.save-alert, .finder .run),
+.overlay form .small button,
+.auth-box .auth-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--ink);
+}
+.workspace :is(.save-alert, .finder .run):hover,
+.overlay form .small button:hover,
+.auth-box .auth-primary:hover {
+  background: var(--soft);
+}
+.workspace .rail button[aria-current],
+.workspace .rail-title > span,
+.workspace .account-link b,
+.workspace article i,
+.workspace .book-detail h2 i {
+  background: var(--selected);
+  color: var(--accent);
+  border-color: var(--focus);
+}
+.workspace
+  :is(
+    .add,
+    .coin-add,
+    .add-coin,
+    .add-book,
+    .history-empty button,
+    button[title*="Thêm"],
+    button[aria-label*="Thêm"]
+  ) {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--focus);
+}
+.workspace
+  :is(
+    .add,
+    .coin-add,
+    .add-coin,
+    .add-book,
+    .history-empty button,
+    button[title*="Thêm"],
+    button[aria-label*="Thêm"]
+  ):hover:enabled {
+  color: var(--ink);
+  background: var(--accent);
+}
+.workspace input::placeholder,
+.overlay input::placeholder {
+  color: var(--muted);
+  opacity: 0.82;
+}
+.workspace :is(input, select, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.workspace[data-theme] :is(.insights, .ratio-list) > div {
+  background: var(--raised);
+}
+.workspace .trade-page .trade-summary strong {
+  color: var(--text);
+}
+.workspace .trade-page .trade-ledger td:first-child button {
+  color: var(--soft);
+}
+.workspace .trade-page .trade-card {
+  border-color: var(--line);
+}
+.workspace .trade-page .trade-entry [aria-pressed="true"] strong {
+  color: var(--accent);
+}
+.workspace .trade-page .trade-chart .coin-trigger {
+  color: var(--text);
+}
+.workspace .switch[aria-checked="true"] span {
+  background: var(--focus);
+}
+.workspace .react-flow__controls-button {
+  fill: var(--soft);
 }

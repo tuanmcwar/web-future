@@ -13,6 +13,7 @@ import { marketPool } from "./market-pool.js";
 const dir = dataDir();
 const store = await openDatabase();
 const auth = identity(store);
+
 const { watch, stream, get } = marketPool();
 const search = scanner(store.db);
 const basisRatios = makeBasisRatios();

@@ -5,9 +5,10 @@ import React, {
   useId,
   useLayoutEffect,
 } from "react";
+import { symbolOf } from "../../shared/market.js";
 import { matchingSymbols } from "./focus.js";
 
-export function CoinPicker({ symbol, nodes, onChoose }) {
+export function CoinPicker({ symbol, nodes, onChoose, allowNew = false }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [highlight, mark] = useState(symbol);
@@ -16,7 +17,16 @@ export function CoinPicker({ symbol, nodes, onChoose }) {
     list = useRef(null);
   const listId = useId();
   const matches = matchingSymbols(nodes, query);
-  const active = matches.includes(highlight) ? highlight : matches[0];
+  let candidate;
+  if (allowNew && query.trim()) {
+    try {
+      candidate = symbolOf(query);
+    } catch {}
+    if (candidate && !matches.includes(candidate)) matches.unshift(candidate);
+  }
+  const active = matches.includes(highlight)
+    ? highlight
+    : candidate || matches[0];
   function show() {
     setQuery("");
     mark(symbol);
@@ -121,7 +131,9 @@ export function CoinPicker({ symbol, nodes, onChoose }) {
               type="text"
               role="combobox"
               aria-label="Tìm coin"
-              placeholder="Tìm coin…"
+              placeholder={
+                allowNew ? "Nhập mã coin rồi nhấn Enter" : "Tìm coin…"
+              }
               autoComplete="off"
               spellCheck={false}
               aria-autocomplete="list"
@@ -154,6 +166,10 @@ export function CoinPicker({ symbol, nodes, onChoose }) {
                 onClick={() => choose(s)}
               >
                 {s}
+                {allowNew &&
+                  s === candidate &&
+                  !nodes.some((n) => n.id === s) &&
+                  s !== symbol && <small>Mở chart ↵</small>}
                 {s === symbol && <span aria-hidden="true">✓</span>}
               </span>
             ))}

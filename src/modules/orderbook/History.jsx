@@ -190,7 +190,7 @@ function BasisHistory({ hit, coin, addCoin, busy, removeCoin, renewCoin }) {
           Coin chưa được theo dõi, đã hết hạn hoặc đã bị xóa. Thêm lại để bắt
           đầu lưu lịch sử mới.
         </p>
-        <button disabled={busy} onClick={() => addCoin(hit.s)}>
+        <button className="coin-add" disabled={busy} onClick={() => addCoin(hit.s)}>
           ＋ Thêm vào Order Book
         </button>
       </div>

@@ -1,0 +1,492 @@
+import { tradeEvents } from "./trade-events.js";
+import { createHash, randomUUID } from "node:crypto";
+import { connection } from "./connection.js";
+
+import { exchange, quantize } from "./real-api.js";
+import { history } from "./real-history.js";
+import { defaults, plan, target } from "./model.js";
+const check = (ok, msg = "Dữ liệu Binance không hợp lệ.") => {
+  if (!ok) throw Error(msg);
+};
+const owned = (x) => /^fw-(sl|tp)-[a-f0-9]+$/.test(x.clientAlgoId);
+const opposite = (side) => (side === "LONG" ? "SELL" : "BUY");
+const uid = () => randomUUID().replaceAll("-", "").slice(0, 26);
+async function snapshot(call) {
+  const [account, orders, algos, marks, config, risk] = await Promise.all([
+    call("v3/account"),
+    call("v1/openOrders"),
+    call("v1/openAlgoOrders"),
+    call("v1/premiumIndex", {}, "GET", false),
+    call("v1/symbolConfig"),
+    call("v3/positionRisk"),
+  ]);
+  const wallet = account.assets.find((a) => a.asset === "USDT");
+  check(
+    wallet &&
+      [orders, algos, marks, config, account.positions, risk].every(
+        Array.isArray,
+      ),
+  );
+  const positions = risk.filter((x) => +x.positionAmt !== 0);
+  check(
+    positions.every(
+      (x) => x.positionSide === "BOTH" && x.symbol.endsWith("USDT"),
+    ),
+    "Trade hỗ trợ One-way và USDT.",
+  );
+  const rows = [],
+    quotes = {};
+  for (const x of [...positions, ...orders]) {
+    const symbol = x.symbol,
+      active = x.positionAmt != null,
+      conf = config.find((c) => c.symbol === symbol);
+    const q = marks.find((m) => m.symbol === symbol);
+    check(conf && q && +q.markPrice > 0 && symbol.endsWith("USDT"));
+    quotes[symbol] = {
+      mark: +q.markPrice,
+      last: +q.markPrice,
+      rate: +q.lastFundingRate,
+      nextFundingTime: +q.nextFundingTime,
+    };
+    const entry = active ? +x.entryPrice : +x.price;
+    const p = {
+      symbol,
+
+      id: active ? symbol : String(x.orderId),
+      status: active ? 0 : 1,
+      side: (active ? +x.positionAmt > 0 : x.side === "BUY") ? "LONG" : "SHORT",
+      qty: active ? Math.abs(+x.positionAmt) : +x.origQty - +x.executedQty,
+      marginMode: conf.marginType === "ISOLATED" ? "ISOLATED" : "CROSS",
+      leverage: +conf.leverage,
+      entry,
+      margin: active
+        ? +x.initialMargin
+        : (+x.price * (+x.origQty - +x.executedQty)) / +conf.leverage,
+      pnl: active ? +x.unRealizedProfit : null,
+      canCancel: !active && x.reduceOnly === false && x.type === "LIMIT",
+    };
+    if (active)
+      for (const k of ["sl", "tp"]) {
+        const a = algos.find(
+          (a) =>
+            a.symbol === symbol &&
+            owned(a) &&
+            a.clientAlgoId.startsWith("fw-" + k + "-"),
+        );
+        if (a) {
+          p[k] = +a.triggerPrice;
+          p[k + "Type"] = a.orderType?.endsWith("MARKET") ? "Market" : "Limit";
+          p[k + "Pct"] = Math.abs(p[k] / entry - 1) * 100;
+        } else {
+          p[k] = "";
+          p[k + "Pct"] = "";
+          p[k + "Type"] = "Market";
+        }
+      }
+    if (active && (!p.sl || !p.tp)) p.missing = true;
+    p.version = [p.id, x.updateTime, p.qty, p.side, p.entry, p.tp, p.sl].join(
+      "/",
+    );
+    rows.push(p);
+  }
+  return {
+    summary: {
+      balance: +wallet.walletBalance,
+      available: +wallet.availableBalance,
+      margin: +wallet.initialMargin,
+      pnl: +wallet.unrealizedProfit,
+    },
+    rows,
+    positions,
+    orders,
+    algos,
+    quotes,
+  };
+}
+export async function execute(
+  call,
+  input,
+  state,
+  config,
+  valid,
+  record = () => {},
+) {
+  // A notification failure must never interrupt protection or trigger an order retry.
+  function event(data) {
+    try {
+      record(data);
+    } catch {
+      console.warn("Không ghi được thông báo giao dịch.");
+    }
+  }
+  const { action } = input,
+    p = state.rows.find((x) => x.id === input.id);
+  check(
+    action === "place" || (p && p.version === input.version),
+    "Trạng thái đã đổi, tải lại trước khi xác nhận.",
+  );
+  const symbol = action === "place" ? input.symbol : p.symbol;
+  check(typeof symbol === "string" && /^[A-Z0-9]{2,30}USDT$/.test(symbol));
+  const send = (path, args, method = "POST") =>
+    call("v1/" + path, { symbol, ...args }, method);
+  const old = state.algos.filter((a) => a.symbol === symbol);
+  const clear = async () => {
+    for (const a of old.filter(owned))
+      await call("v1/algoOrder", { clientAlgoId: a.clientAlgoId }, "DELETE");
+  };
+  check(valid(), "Phiên hoặc tài khoản đã thay đổi.");
+  if (action === "cancel") {
+    check(p.status === 1 && p.canCancel);
+    await send("order", { orderId: p.id }, "DELETE");
+    return;
+  }
+  if (action === "close") {
+    check(p.status === 0);
+    const res = await send("order", {
+      side: opposite(p.side),
+      type: "MARKET",
+      quantity: String(p.qty),
+      reduceOnly: "true",
+      newOrderRespType: "RESULT",
+      newClientOrderId: "fw-c-" + uid(),
+    });
+    check(res.status === "FILLED", "Kiểm tra lượng còn mở trên Binance.");
+    event({
+      kind: "close",
+      id: res.orderId,
+      symbol,
+      side: p.side,
+      entry: p.entry,
+      exit: +res.avgPrice,
+    });
+    await clear();
+    return;
+  }
+  check(action === "place" || (action === "edit" && p.status === 0));
+  check(
+    !state.orders.some((x) => x.symbol === symbol) && old.every(owned),
+    "Xử lý lệnh chờ hoặc TP/SL khác trên Binance trước.",
+  );
+  const info = await call("v1/exchangeInfo", {}, "GET", false);
+  const coin = info.symbols.find(
+    (x) =>
+      x.symbol === symbol &&
+      x.status === "TRADING" &&
+      x.contractType === "PERPETUAL",
+  );
+  check(coin);
+  const filter = (k) => coin.filters.find((x) => x.filterType === k);
+  const tick = filter("PRICE_FILTER").tickSize;
+  const side = action === "place" ? input.side : p.side;
+  check(["LONG", "SHORT"].includes(side));
+  const levels = (entry) =>
+    ["sl", "tp"].map((k) => {
+      const triggerPrice = quantize(
+        action === "edit"
+          ? +input[k]
+          : target(entry, side, k, input[k + "Pct"], false).price,
+        tick,
+        true,
+      );
+      check(
+        target(entry, side, k, +triggerPrice, true).valid &&
+          ["Market", "Limit"].includes(input[k + "Type"]),
+        "Kiểm tra mức TP/SL.",
+      );
+      return { k, triggerPrice, market: input[k + "Type"] === "Market" };
+    });
+  async function protect(entry, qty) {
+    for (const { k, triggerPrice, market } of levels(entry)) {
+      const type =
+        (k === "sl" ? "STOP" : "TAKE_PROFIT") + (market ? "_MARKET" : "");
+      const id = "fw-" + k + "-" + uid();
+      const res = await send("algoOrder", {
+        algoType: "CONDITIONAL",
+        side: opposite(side),
+        type,
+        workingType: "MARK_PRICE",
+        triggerPrice,
+        clientAlgoId: id,
+        ...(market
+          ? { closePosition: "true" }
+          : {
+              reduceOnly: "true",
+              price: triggerPrice,
+              timeInForce: "GTC",
+              quantity: qty,
+            }),
+      });
+      check(
+        res.algoId && res.algoStatus === "NEW",
+        "Không xác nhận được TP/SL.",
+      );
+      event({ kind: "watch", leg: k, id, symbol, side, entry });
+    }
+  }
+  if (action === "edit") {
+    check(valid());
+    await protect(p.entry, String(p.qty));
+    await clear();
+    return;
+  }
+  check(
+    !state.positions.some((x) => x.symbol === symbol) && !old.length,
+    "Cặp này đã có vị thế hoặc còn lệnh điều kiện. Kiểm tra trên Binance.",
+  );
+  check(
+    state.rows.length < config.maxTrades &&
+      input.margin <= config.maxMargin &&
+      input.margin <= state.summary.available,
+    "Vượt giới hạn lệnh hoặc ký quỹ.",
+  );
+  const market = input.type === "Market";
+  check(
+    (market || input.type === "Limit") &&
+      ["ISOLATED", "CROSS"].includes(input.marginMode),
+  );
+  const px = market
+    ? +(await call("v2/ticker/price", { symbol }, "GET", false)).price
+    : +quantize(input.entry, tick, true);
+  check(
+    Math.abs(px / input.entry - 1) < 0.005,
+    "Giá thay đổi từ 0,5%. Xem lại lệnh.",
+  );
+  const order = plan(side, px, { ...input, tp: input.tpPct, sl: input.slPct });
+  check(order);
+  const lot = filter(market ? "MARKET_LOT_SIZE" : "LOT_SIZE");
+  const quantity = quantize(
+    order.qty,
+    +lot.stepSize ? lot.stepSize : filter("LOT_SIZE").stepSize,
+  );
+  check(
+    +quantity >= +lot.minQty &&
+      +quantity <= +lot.maxQty &&
+      quantity * px >= +(filter("MIN_NOTIONAL")?.notional || 0),
+    "Khối lượng ngoài giới hạn Binance.",
+  );
+  levels(px);
+  check(valid());
+  try {
+    await send("marginType", {
+      marginType: input.marginMode === "CROSS" ? "CROSSED" : "ISOLATED",
+    });
+  } catch (e) {
+    if (e.code !== -4046) throw e;
+  }
+  check(valid(), "Phiên hoặc tài khoản đã thay đổi.");
+  const leverage = await send("leverage", { leverage: input.leverage });
+  check(+leverage.leverage === input.leverage && valid());
+  const res = await send("order", {
+    side: side === "LONG" ? "BUY" : "SELL",
+    type: market ? "MARKET" : "LIMIT",
+    quantity,
+    newOrderRespType: "RESULT",
+    newClientOrderId: "fw-e-" + uid(),
+    ...(market ? {} : { price: quantize(px, tick, true), timeInForce: "FOK" }),
+  });
+  if (res.status === "EXPIRED" && +res.executedQty === 0)
+    throw Error("Limit FOK không khớp, Binance đã hủy.");
+  check(
+    +res.executedQty > 0 && +res.avgPrice > 0,
+    "Chưa xác nhận khớp. Kiểm tra vị thế và TP/SL ngay trên Binance.",
+  );
+  try {
+    const [sl, tp] = levels(+res.avgPrice);
+    event({
+      kind: "entry",
+      id: res.orderId,
+      symbol,
+      side,
+      entry: +res.avgPrice,
+      tp: +tp.triggerPrice,
+      sl: +sl.triggerPrice,
+    });
+    await protect(+res.avgPrice, res.executedQty);
+  } catch {
+    throw Error(
+      "ĐÃ KHỚP nhưng chưa xác nhận đủ SL/TP. Kiểm tra và bảo vệ vị thế NGAY trên Binance.",
+    );
+  }
+}
+
+export function tradingDesk(
+  store,
+  options,
+  env = process.env,
+  connect = exchange,
+  notices,
+) {
+  const events = tradeEvents(store, options, notices);
+  const account = connection(store, env);
+  let current,
+    writing = false;
+  function active() {
+    const { mode, revision } = account.selected();
+    if (!mode) throw Error("Chọn và lưu tài khoản tại Cài đặt → Trading.");
+    if (current?.revision !== revision) {
+      const pair = account.credentials(mode);
+      const accountId = createHash("sha256")
+        .update(mode + ":" + pair.key)
+        .digest("hex");
+      current = {
+        mode,
+        revision,
+        nonce: uid(),
+        account: accountId,
+        call: connect(pair, mode),
+      };
+    }
+    return current;
+  }
+  async function verify(call) {
+    const [mode, account] = await Promise.all([
+      call("v1/positionSide/dual"),
+      call("v3/account"),
+    ]);
+    check(
+      mode.dualSidePosition === false &&
+        account.canTrade === true &&
+        !account.multiAssetsMargin,
+      "Chọn One-way, Single Asset và kiểm tra quyền Futures.",
+    );
+  }
+  const handle = async (input, valid) => {
+    const cmd = input.action;
+    check(valid(), "Phiên đã hết hạn.");
+    if (cmd === "status") return account.status();
+    check(!writing, "Đang xử lý yêu cầu giao dịch.");
+    if (cmd === "book") {
+      const g = active();
+      if (!g.cached || Date.now() - g.cached.at > 5000) {
+        g.pending ??= snapshot(g.call).finally(() => {
+          g.pending = null;
+        });
+        const data = await g.pending;
+        check(valid() && g === current && !writing);
+        g.cached = { at: Date.now(), data };
+        const key = data.rows.map((x) => x.version).join(",");
+        if (g.loading && key !== g.key) g.past = null;
+        if (
+          !g.loading &&
+          (key !== g.key || Date.now() - (g.historyAt || 0) > 120000)
+        ) {
+          g.loading = true;
+          g.key = key;
+          g.past = null;
+          g.historyAt = Date.now();
+          history(g.call, data.positions, Date.now())
+            .then((rows) => {
+              g.past = rows;
+            })
+            .catch(() => {
+              g.past = null;
+            })
+            .finally(() => {
+              g.loading = false;
+            });
+        }
+      }
+      check(valid() && g === current && !writing);
+      const { rows, summary, quotes } = g.cached.data;
+      const past =
+        (rows.map((x) => x.version).join(",") === g.key && g.past) || [];
+      for (const r of rows.filter((x) => !x.status)) {
+        const cost = past.find(
+          (x) =>
+            !x.status &&
+            x.symbol === r.symbol &&
+            x.side === r.side &&
+            Math.abs(x.entry - r.entry) < Math.max(1e-10, r.entry * 1e-7),
+        );
+        r.funding = cost?.funding ?? null;
+        r.fees = cost?.fees ?? null;
+      }
+      return {
+        summary,
+        mode: g.mode,
+        revision: g.revision,
+        quotes,
+        orderHistory: past.filter((x) => x.fill),
+        rows: [...rows, ...past.filter((x) => x.status === 2 && !x.fill)],
+        telegramReady: !!notices?.tradeReady(),
+        nonce: g.nonce,
+        warning: [
+          g.warning,
+          rows.some((p) => p.missing)
+            ? "Chưa thấy đủ TP/SL do web đặt. Kiểm tra lệnh điều kiện trực tiếp trên Binance."
+            : "",
+          g.cached.data.algos.some(
+            (a) =>
+              owned(a) &&
+              !rows.some((r) => r.status === 0 && r.symbol === a.symbol),
+          )
+            ? "Còn lệnh điều kiện sau khi đóng. Kiểm tra và hủy trên Binance trước khi mở lại."
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+        historyReady: !!g.past,
+      };
+    }
+    writing = true;
+    try {
+      if (["save", "check", "remove"].includes(cmd)) {
+        const { mode, revision } = input;
+        check(
+          revision === account.selected().revision,
+          "Cài đặt đã thay đổi. Mở lại tab Trading.",
+        );
+        let pair;
+        if (cmd !== "remove") {
+          pair = account.credentials(mode, input);
+          const call = connect(pair, mode);
+          await verify(call);
+          await snapshot(call);
+          check(valid(), "Phiên đã hết hạn.");
+          if (cmd === "check") return account.status();
+        }
+        const result = account.commit(mode, pair);
+        current = null;
+        return result;
+      }
+      const g = active();
+      check(
+        ["place", "close", "edit", "cancel"].includes(cmd) &&
+          input.mode === g.mode &&
+          input.revision === g.revision &&
+          input.nonce === g.nonce &&
+          input.confirm === g.mode,
+        "Tài khoản hoặc lệnh đã thay đổi. Kiểm tra lại.",
+      );
+      g.nonce = uid();
+      const fresh = () => valid() && g === current;
+      await verify(g.call);
+      const state = await snapshot(g.call);
+      try {
+        await execute(
+          g.call,
+          input,
+          state,
+          { ...defaults, ...options.read().values.tradeDefaults },
+          fresh,
+          (event) => events.record(g, event),
+        );
+        g.warning = "";
+      } catch (e) {
+        g.warning =
+          e.message +
+          " Kiểm tra vị thế và lệnh điều kiện trên Binance trước khi tiếp tục.";
+        throw Error(g.warning);
+      } finally {
+        g.cached = null;
+        g.historyAt = 0;
+      }
+      return { ok: true };
+    } finally {
+      writing = false;
+    }
+  };
+  handle.tick = () =>
+    events.tick(() => (!writing && account.selected().mode ? active() : null));
+  return handle;
+}

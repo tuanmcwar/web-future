@@ -1,3 +1,4 @@
+import { tradeChannel } from "./trade-channel.js";
 import { schema } from "../../database/schema.js";
 import {
   kinds,
@@ -8,10 +9,11 @@ import {
 import { drawRecovery } from "../basis/recovery-image.js";
 import { message } from "./message.js";
 
-export function notifications(db, emit, post = fetch) {
+export function notifications(db, emit, post = fetch, env = process.env) {
   const sql = (q) => db.prepare(q);
   // Connection-local triggers capture only new, committed signals, never previous history.
   db.exec(schema.notice);
+  const trading = tradeChannel(db, env);
   let config = JSON.parse(
     sql("SELECT body FROM notify_config WHERE id=1").get()?.body ?? "null",
   ) || { enabled: false, web: true, token: "", channel: "", candles: 30 };
@@ -97,16 +99,16 @@ export function notifications(db, emit, post = fetch) {
       candles: v.candles,
     });
     db.exec(
-      "UPDATE notify_queue SET tg=0 WHERE tg!=0 AND kind NOT IN (SELECT value FROM notify_config,json_each(notify_config.body,'$.tgTypes'))",
+      "UPDATE notify_queue SET tg=0 WHERE tg!=0 AND kind!='trade' AND kind NOT IN (SELECT value FROM notify_config,json_each(notify_config.body,'$.tgTypes'))",
     );
     if (webOnly) return;
     if (v.enabled)
       db.exec("UPDATE notify_queue SET tg=1,tries=0,due=0 WHERE tg=-1");
     error = "";
   }
-  async function send({ text, reply_markup }, png) {
+  async function send({ text, reply_markup }, png, destination = config) {
     const form = new FormData();
-    form.set("chat_id", config.channel);
+    form.set("chat_id", destination.channel);
     form.set("parse_mode", "HTML");
     if (reply_markup) form.set("reply_markup", JSON.stringify(reply_markup));
     form.set(png ? "caption" : "text", text);
@@ -116,7 +118,7 @@ export function notifications(db, emit, post = fetch) {
     try {
       const res = await post(
         "https://api.telegram.org/bot" +
-          config.token +
+          destination.token +
           "/" +
           (png ? "sendPhoto" : "sendMessage"),
         {
@@ -163,10 +165,11 @@ export function notifications(db, emit, post = fetch) {
   }
   async function tick() {
     deliverWeb();
-    if (!config.enabled || busy || Date.now() < next) return;
+    const route = trading.destination(config);
+    if ((!config.enabled && !route) || busy || Date.now() < next) return;
     const item = sql(
-      "SELECT * FROM notify_queue WHERE tg=1 AND due<=? ORDER BY id LIMIT 1",
-    ).get(Date.now());
+      "SELECT * FROM notify_queue WHERE tg=1 AND due<=? AND ((kind='trade' AND ?=1) OR (kind!='trade' AND ?=1)) ORDER BY id LIMIT 1",
+    ).get(Date.now(), route ? 1 : 0, config.enabled ? 1 : 0);
     if (!item) return;
     busy = true;
     try {
@@ -181,7 +184,11 @@ export function notifications(db, emit, post = fetch) {
           JSON.parse(row.chart).slice(-config.candles),
         );
       }
-      await send(message(item), png);
+      await send(
+        item.kind === "trade" ? JSON.parse(item.body) : message(item),
+        png,
+        item.kind === "trade" ? route : config,
+      );
       sql("DELETE FROM notify_queue WHERE id=?").run(item.id);
     } catch (e) {
       error = e.message;
@@ -199,5 +206,33 @@ export function notifications(db, emit, post = fetch) {
       next = Math.max(next, Date.now() + 1100);
     }
   }
-  return { view, configure, tick, test };
+  function trade(id, s, status, payload) {
+    if (!trading.destination(config)) return;
+    sql(
+      "INSERT OR IGNORE INTO notify_queue(kind,t,s,frame,body,web,tg) VALUES('trade',?,?,?,?,0,1)",
+    ).run(Date.now(), s, id + "-" + status, JSON.stringify(payload));
+  }
+  async function bot(input) {
+    if (input.op === "tradeBotSave") return trading.save(input);
+    if (input.op === "tradeBotTest") {
+      const dest = trading.destination(config);
+      if (!dest || !trading.view().configured)
+        throw Error("Lưu bot Trading riêng trước.");
+      await send(
+        { text: "✅ Future · Trading · Kết nối thành công" },
+        null,
+        dest,
+      );
+    }
+    return trading.view();
+  }
+  return {
+    view,
+    configure,
+    tick,
+    test,
+    trade,
+    bot,
+    tradeReady: () => !!trading.destination(config),
+  };
 }

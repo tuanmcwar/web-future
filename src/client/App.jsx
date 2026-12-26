@@ -1,4 +1,7 @@
+import { applyPalette } from "../shared/themes.js";
+import { Trade } from "../modules/trade/Trade.jsx";
 import { Scene } from "../modules/appearance/Appearance.jsx";
+import { useOption } from "./AccountOptions.jsx";
 import { useBookFocus } from "../modules/orderbook/useBookFocus.js";
 import { useMarketEvents } from "./useMarketEvents.js";
 import { preferences } from "./preferences.js";
@@ -17,8 +20,17 @@ import { Details } from "../modules/orderbook/Details.jsx";
 import { DeleteCoin } from "../modules/orderbook/DeleteCoin.jsx";
 
 function App() {
+  const [scene] = useOption("scene", "off");
+  const [theme] = useOption("theme", "auto");
+  const activeTheme =
+    theme === "auto" ? (scene === "tet" ? "gold" : "violet") : theme;
+  React.useLayoutEffect(() => {
+    applyPalette(activeTheme);
+    return () => applyPalette("violet");
+  }, [activeTheme]);
   const [target, focusHit] = useState(null);
   const [settingsTab, chooseSettings] = useState("notices");
+
   const [page, setPage] = useState("book");
   const [mini, setMini] = useState(preferences.getItem("rail") === "mini");
   const [drawer, setDrawer] = useState(false);
@@ -40,7 +52,7 @@ function App() {
     setPage(id);
   }
   const [nodes, setNodes, change] = useNodesState([]);
-  const { ticks, rev, online, now } = useMarketEvents(setNodes);
+  const { ticks, rev, online, now, serverNow } = useMarketEvents(setNodes);
   const [selected, select] = useState(null),
     [add, setAdd] = useState(false),
     [deleting, setDeleting] = useState(null),
@@ -150,8 +162,12 @@ function App() {
   }
   return (
     <Context.Provider value={{ ticks, selected, now, rev, online }}>
-      <div className={"workspace" + (compact ? " compact" : "")}>
-        <Scene />
+      <div
+        className={"workspace" + (compact ? " compact" : "")}
+        data-scene={scene}
+        data-theme={activeTheme}
+      >
+        <Scene mode={scene} />
         <Toasts
           jump={(i) => {
             setDeleting(null);
@@ -225,7 +241,7 @@ function App() {
             onNodeDragStop={(_, n) => act("move", n.id, n.position)}
             onPaneClick={close}
           >
-            <Background gap={28} size={1.25} color="#414050" />
+            <Background gap={28} size={1.25} color="var(--edge)" />
             <Controls showInteractive={false}>
               {(!mobile || !coin) && (
                 <button
@@ -239,6 +255,16 @@ function App() {
             </Controls>
           </ReactFlow>
         </div>
+        {page === "trade" && (
+          <Trade
+            serverNow={serverNow}
+            nodes={nodes}
+            openSettings={() => {
+              chooseSettings("trading");
+              go("settings");
+            }}
+          />
+        )}
         {page === "settings" && (
           <Settings section={settingsTab} select={chooseSettings} />
         )}

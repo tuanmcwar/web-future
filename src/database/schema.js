@@ -6,6 +6,11 @@ export const schema = {
   account: `CREATE TABLE IF NOT EXISTS users(user_id INTEGER PRIMARY KEY,username TEXT NOT NULL UNIQUE COLLATE NOCASE,display_name TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('admin','user')),salt TEXT NOT NULL,hash TEXT NOT NULL,initial INTEGER NOT NULL DEFAULT 1,require_local INTEGER NOT NULL DEFAULT 1,days INTEGER NOT NULL DEFAULT 30);
  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY,user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,secret TEXT NOT NULL UNIQUE,device TEXT NOT NULL,last_seen INTEGER NOT NULL,expires INTEGER NOT NULL,automatic INTEGER NOT NULL,local INTEGER NOT NULL);
  CREATE INDEX IF NOT EXISTS user_sessions ON sessions(user_id,expires);`,
+  paper: `CREATE TABLE IF NOT EXISTS paper_orders(id TEXT NOT NULL, user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE, state INTEGER NOT NULL, body TEXT NOT NULL, PRIMARY KEY(id,user_id));`,
+  trading: `CREATE TABLE IF NOT EXISTS trading_demo_keys(user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE, sealed TEXT NOT NULL, revision TEXT NOT NULL);`,
+  real: `CREATE TABLE IF NOT EXISTS trading_real_keys(user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE, sealed TEXT NOT NULL);`,
+  connection: `CREATE TABLE IF NOT EXISTS trading_connection(user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE, mode TEXT CHECK(mode IN ('DEMO','REAL')), revision TEXT NOT NULL);`,
+  tradeWatch: `CREATE TABLE IF NOT EXISTS trading_watch(id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE, account TEXT NOT NULL, body TEXT NOT NULL);`,
   options: `CREATE TABLE IF NOT EXISTS user_preferences(user_id INTEGER PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE, version INTEGER NOT NULL, body TEXT NOT NULL);`,
   search: `CREATE TABLE IF NOT EXISTS last_search(id INTEGER PRIMARY KEY, body TEXT NOT NULL);`,
   basis: `CREATE TABLE IF NOT EXISTS basis_settings(kind TEXT PRIMARY KEY,body TEXT);

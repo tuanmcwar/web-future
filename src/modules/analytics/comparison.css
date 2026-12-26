@@ -33,10 +33,10 @@
   font-size: 14px;
 }
 .compare :is(th, td):last-child {
-  background: #282239;
+  background: var(--control);
 }
 .compare th:last-child {
-  color: #d7bcff;
+  color: var(--soft);
 }
 .compare th {
   font-size: 14px;

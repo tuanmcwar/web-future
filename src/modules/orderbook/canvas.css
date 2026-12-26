@@ -6,9 +6,9 @@
 .react-flow__controls-button {
   width: 36px;
   height: 36px;
-  color: #c3bed4;
+  color: var(--muted);
   border-radius: 0;
-  background: #1a1926;
+  background: var(--panel);
 }
 .react-flow__attribution {
   background: transparent;
@@ -25,7 +25,7 @@
   display: flex;
   align-items: center;
   pointer-events: none;
-  background: #101019d9;
+  background: color-mix(in srgb,var(--inset) 85%,transparent);
   border-radius: 8px;
   padding: 6px 8px;
 }

@@ -3,11 +3,11 @@
   border: 0;
   padding: 4px 0;
   font-size: 14px;
-  color: #f4f1ff;
+  color: var(--text);
   font-weight: 700;
 }
 .alert-grid button.price-name:is(:hover, :focus-visible) {
-  color: #c39fff;
+  color: var(--soft);
   text-decoration: underline;
 }
 .basis-detail .price-canvas {
@@ -18,7 +18,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: #11111c;
+  background: var(--inset);
 }
 .price-legend,
 .price-credit {
@@ -49,7 +49,7 @@
   top: 0;
   z-index: 2;
   pointer-events: none;
-  border-left: 1px dashed #c29afa;
+  border-left: 1px dashed var(--accent);
 }
 .price-marker :is(b, span) {
   position: absolute;
@@ -57,10 +57,10 @@
   top: 6px;
   white-space: nowrap;
   font-size: 12px;
-  color: #eadfff;
+  color: var(--text);
   padding: 4px 7px;
-  background: #392957;
-  border: 1px solid #78569c;
+  background: var(--selected);
+  border: 1px solid var(--focus);
   border-radius: 5px;
 }
 .price-marker span {
@@ -80,7 +80,7 @@
   width: max-content;
   max-width: 90%;
   padding: 10px;
-  background: #211c30;
+  background: var(--raised);
   border-radius: 9px;
 }
 .price-credit {
@@ -122,8 +122,8 @@
   --tint: #fa436228;
 }
 .price-canvas.interactive {
-  border-color: #ba91ff;
-  box-shadow: 0 0 0 1px #ad7cfb60;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent);
 }
 .price-plot.measuring,
 .price-plot.measuring * {
@@ -141,12 +141,12 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: #11101b;
+  background: var(--base);
 }
 .price-tools button.measure-tool[aria-pressed="true"] {
-  border-color: #bc9af7;
-  color: #dfcafa;
-  background: #3c2b57;
+  border-color: var(--accent);
+  color: var(--soft);
+  background: var(--selected);
 }
 .ruler-help {
   position: absolute;
@@ -158,9 +158,9 @@
   width: max-content;
   max-width: 95%;
   text-align: center;
-  background: #211c30ed;
+  background: color-mix(in srgb,var(--raised) 93%,transparent);
   border-radius: 6px;
-  color: #d5baff;
+  color: var(--soft);
   font-size: 12px;
   padding: 5px 9px;
 }
@@ -180,11 +180,11 @@
 .ruler-card {
   font-size: 12px;
   line-height: 1.55;
-  color: white;
+  color: var(--text);
   border: 1px solid var(--measure);
   border-radius: 8px;
   padding: 8px 30px 8px 10px;
-  background: #121726ef;
+  background: color-mix(in srgb,var(--shell) 94%,transparent);
   white-space: pre-line;
   max-width: 100%;
   box-shadow: 0 4px 16px #0003;

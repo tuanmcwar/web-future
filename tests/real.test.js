@@ -1,0 +1,368 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createClient } from "@libsql/client";
+import { cloudStore } from "../src/database/turso.js";
+import { tradingDesk, execute } from "../src/modules/trade/real.js";
+import { exchange } from "../src/modules/trade/real-api.js";
+import { cycles } from "../src/modules/trade/real-history.js";
+import { defaults } from "../src/modules/trade/model.js";
+import { columns, total } from "../src/modules/trade/columns.js";
+
+const symbol = "BTCUSDT",
+  credentials = { key: "k".repeat(32), secret: "s".repeat(32) };
+const order = {
+  action: "place",
+  symbol,
+  side: "SHORT",
+  margin: 10,
+  marginMode: "CROSS",
+  leverage: 20,
+  type: "Market",
+  entry: 95000,
+  tpPct: 5,
+  slPct: 10,
+  tpType: "Limit",
+  slType: "Market",
+  confirm: "REAL",
+};
+const empty = {
+  rows: [],
+  orders: [],
+  positions: [],
+  algos: [],
+  summary: { available: 400 },
+};
+const ok = () => true;
+function fake() {
+  const writes = [];
+  const call = async (path, params = {}, method = "GET") => {
+    if (method !== "GET") writes.push([path, params, method]);
+    switch (path) {
+      case "v1/positionSide/dual":
+        return { dualSidePosition: false };
+      case "v3/account":
+        return {
+          canTrade: true,
+          assets: [{ asset: "USDT", availableBalance: "400" }],
+          positions: [],
+        };
+      case "v1/exchangeInfo":
+        return {
+          symbols: [
+            {
+              symbol,
+              status: "TRADING",
+              contractType: "PERPETUAL",
+              filters: [
+                { filterType: "PRICE_FILTER", tickSize: "0.10" },
+                {
+                  filterType: "LOT_SIZE",
+                  stepSize: "0.001",
+                  minQty: "0.001",
+                  maxQty: "100",
+                },
+                {
+                  filterType: "MARKET_LOT_SIZE",
+                  stepSize: "0.001",
+                  minQty: "0.001",
+                  maxQty: "100",
+                },
+              ],
+            },
+          ],
+        };
+      case "v2/ticker/price":
+        return { price: 95000 };
+      case "v1/leverage":
+        return { leverage: 20 };
+      case "v1/order":
+        return { status: "FILLED", executedQty: "0.002", avgPrice: "94000" };
+      case "v1/algoOrder":
+        return { algoId: 1, algoStatus: "NEW" };
+      default:
+        return [];
+    }
+  };
+  return { call, writes };
+}
+test("Hiển thị cột theo tab", () => {
+  assert.deepEqual(
+    columns(0).map((x) => x.i),
+    [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 13],
+  );
+  assert.deepEqual(
+    columns(1).map((x) => x.i),
+    [0, 1, 2, 3, 4, 5, 9, 12, 13],
+  );
+  assert.deepEqual(
+    columns(2).map((x) => x.i),
+    [0, 1, 2, 3, 4, 5, 6, 8, 10, 11, 12],
+  );
+});
+test("Đóng hai phần, hai lần vào cùng mã vẫn tách phí theo vị thế", () => {
+  const trades = [
+    [1, "BUY", 2, 10, 0],
+    [2, "SELL", 1, 11, 1],
+    [4, "SELL", 1, 12, 2],
+    [5, "SELL", 1, 14, 0],
+    [7, "BUY", 1, 10, 4],
+  ].map(([time, side, qty, price, realizedPnl]) => ({
+    time,
+    side,
+    qty,
+    price,
+    realizedPnl,
+    commissionAsset: "USDT",
+    commission: "0.1",
+    id: time,
+  }));
+  const income = [3, 6].map((time) => ({
+    symbol,
+    time,
+    asset: "USDT",
+    incomeType: "FUNDING_FEE",
+    income: time === 3 ? "-0.2" : "0.1",
+  }));
+  const [latest, first] = cycles(symbol, 0, trades, income);
+  assert.equal(total(first).toFixed(2), "2.50");
+  assert.equal(total(latest).toFixed(2), "3.90");
+  assert.equal(total({ ...first, fees: null }), null);
+  assert.equal(total({ ...first, fundingDue: 3 }), null);
+  assert.equal(cycles(symbol, 0, trades.slice(1), income).length, 1);
+  assert.equal(cycles(symbol, 1, trades.slice(0, 2), income)[0].fees, 0.1);
+});
+test("Hai môi trường dùng khóa riêng, chỉ chuyển sau lưu và từ chối tab cũ", async (t) => {
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c),
+    { writes, call } = fake();
+  const env = { TRADING_MASTER_KEY: "aa".repeat(32) };
+  const seen = [];
+  const desk = () =>
+    tradingDesk(store, { read: () => ({ values: {} }) }, env, (pair, mode) => {
+      seen.push([mode, pair.key]);
+      if (pair.key.startsWith("bad")) throw Error("API lỗi");
+      return call;
+    });
+  const api = desk();
+  const book = { action: "book" },
+    mode = "REAL",
+    demo = {
+      key: "d".repeat(32),
+      secret: "s".repeat(32),
+      mode: "DEMO",
+      action: "save",
+      revision: "",
+    };
+  await assert.rejects(api(book, ok));
+  const v = await api(demo, ok);
+  const old = await api(book, ok);
+  assert.equal(old.mode, "DEMO");
+  const save = { action: "save", mode, ...credentials, revision: v.revision };
+  await api({ ...save, action: "check" }, ok);
+  assert.equal((await api(book, ok)).mode, "DEMO");
+  await assert.rejects(api({ ...save, key: "bad".repeat(10) }, ok));
+  await assert.rejects(api(save, () => false));
+  assert.equal((await api(book, ok)).mode, "DEMO");
+  const current = await api(save, ok);
+  assert.equal(current.mode, mode);
+  for (const table of ["trading_real_keys", "trading_demo_keys"])
+    assert.ok(
+      !store.db
+        .prepare("select sealed from " + table)
+        .get()
+        .sealed.includes(credentials.secret),
+    );
+  assert.ok(!JSON.stringify(current).includes(credentials.key));
+  await assert.rejects(
+    api({ ...order, mode, revision: old.revision, nonce: old.nonce }, ok),
+  );
+  const live = desk();
+  const { revision, nonce } = await live(book, ok);
+  assert.equal(revision, current.revision);
+  assert.deepEqual(seen.at(-1), [mode, credentials.key]);
+  assert.equal(writes.length, 0);
+  await live({ ...order, mode, revision, nonce }, ok);
+  await assert.rejects(live({ ...order, mode, revision, nonce }, ok));
+  const back = await live({ action: "save", mode: "DEMO", revision }, ok);
+  assert.deepEqual(seen.at(-1), ["DEMO", demo.key]);
+  await assert.rejects(live(save, ok));
+  assert.equal(writes.length, 5);
+  const [, , entry, sl, tp] = writes;
+  assert.equal(entry[1].side, "SELL");
+  assert.equal(entry[1].quantity, "0.002");
+  assert.equal(sl[1].type, "STOP_MARKET");
+  assert.equal(sl[1].closePosition, "true");
+  assert.equal(sl[1].workingType, "MARK_PRICE");
+  assert.equal(sl[1].triggerPrice, "103400.00");
+  assert.equal(tp[1].triggerPrice, "89300.00");
+  assert.equal(tp[1].reduceOnly, "true");
+  const removed = await live(
+    { action: "remove", mode: "DEMO", revision: back.revision },
+    ok,
+  );
+  assert.equal(removed.mode, null);
+  assert.equal(removed.saved.REAL, true);
+  await assert.rejects(live(book, ok));
+});
+test("Demo gửi lệnh và đọc dữ liệu chỉ từ demo-fapi", async () => {
+  const urls = [];
+  const call = exchange(credentials, "DEMO", async (url, opts) => {
+    urls.push([new URL(url).hostname, opts.method]);
+    if (url.includes("/time")) return Response.json({ serverTime: Date.now() });
+    return Response.json({});
+  });
+  await call("v1/order", {}, "POST");
+  await call("v3/account");
+  await call("v1/klines", {}, "GET", false);
+  assert.equal(urls.length, 4);
+  assert.ok(urls.every(([host]) => host === "demo-fapi.binance.com"));
+  assert.throws(() => exchange(credentials, undefined));
+});
+test("Không mở chồng, vượt hạn mức hoặc gửi lại khi lỗi SL", async () => {
+  const { writes, call } = fake();
+  for (const [input, state] of [
+    [{ ...order, margin: 200 }, empty],
+    [order, { ...empty, positions: [{ symbol }] }],
+    [{ ...order, slPct: 0 }, empty],
+  ]) {
+    await assert.rejects(execute(call, input, state, defaults, ok));
+  }
+  assert.equal(writes.length, 0);
+  await assert.rejects(
+    execute(
+      async (...args) => {
+        if (args[0] === "v1/algoOrder") throw Error();
+        return call(...args);
+      },
+      order,
+      empty,
+      defaults,
+      ok,
+    ),
+    /ĐÃ KHỚP/,
+  );
+  assert.equal(writes.filter(([p]) => p === "v1/order").length, 1);
+});
+test("Đóng chỉ giảm vị thế, giữ nguyên lệnh ngoài web", async () => {
+  const { writes, call } = fake();
+  const p = {
+    id: symbol,
+    version: 1,
+    status: 0,
+    symbol,
+    qty: 0.002,
+    side: "SHORT",
+  };
+  await execute(
+    call,
+    { action: "close", id: symbol, version: 1 },
+    { ...empty, rows: [p], algos: [{ symbol, clientAlgoId: "other" }] },
+    defaults,
+    ok,
+  );
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][1].reduceOnly, "true");
+  assert.equal(writes[0][1].side, "BUY");
+});
+test("REST REAL giữ nguyên ID dài, không thử lại khi mất phản hồi", async () => {
+  let count = 0;
+  const call = exchange(credentials, "REAL", async (url, o) => {
+    assert.equal(new URL(url).hostname, "fapi.binance.com");
+    if (url.includes("/time")) return Response.json({ serverTime: Date.now() });
+    count++;
+    if (o.method === "POST") throw Error("token" + credentials.secret);
+    return new Response('{"orderId":1234567890123456789}');
+  });
+  assert.equal((await call("v1/order")).orderId, "1234567890123456789");
+  await assert.rejects(
+    call("v1/order", {}, "POST"),
+    (e) => !e.message.includes(credentials.secret),
+  );
+  assert.equal(count, 2);
+});
+test("Limit REAL FOK hết hạn không tạo bảo vệ mồ côi", async () => {
+  const { call, writes } = fake();
+  const expired = async (path, args, method) => {
+    const res = await call(path, args, method);
+    if (path === "v1/order") return { status: "EXPIRED", executedQty: "0" };
+    return res;
+  };
+  await assert.rejects(
+    execute(expired, { ...order, type: "Limit" }, empty, defaults, ok),
+    /FOK/,
+  );
+  assert.equal(writes.at(-1)[1].timeInForce, "FOK");
+  assert.ok(!writes.some(([path]) => path === "v1/algoOrder"));
+});
+test("Chỉ hủy bảo vệ cũ sau khi xác nhận cả hai mức mới", async () => {
+  const { call, writes } = fake();
+  const p = {
+    id: symbol,
+    symbol,
+    side: "LONG",
+    entry: 100,
+    status: 0,
+    version: 1,
+    qty: 1,
+  };
+  const state = {
+    ...empty,
+    rows: [p],
+    algos: [{ symbol, clientAlgoId: "fw-sl-abc" }],
+  };
+  const action = {
+    action: "edit",
+    id: symbol,
+    version: 1,
+    tp: 110,
+    sl: 95,
+    tpType: "Limit",
+    slType: "Market",
+  };
+  await execute(call, action, state, defaults, ok);
+  assert.deepEqual(
+    writes.map((x) => x[2]),
+    ["POST", "POST", "DELETE"],
+  );
+  assert.equal(writes.at(-1)[1].clientAlgoId, "fw-sl-abc");
+});
+test("Telegram đợi TP khớp hoàn toàn, không gửi trùng hoặc lẫn tài khoản", async (t) => {
+  const { tradeEvents } = await import("../src/modules/trade/trade-events.js");
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c);
+  const sent = [];
+  const events = tradeEvents(
+    store,
+    { read: () => ({ values: { tradeDefaults: { telegram: true } } }) },
+    { tradeReady: () => true, trade: (id, s, k, p) => sent.push(p.text) },
+  );
+  let status = "NEW";
+  const g = {
+    mode: "DEMO",
+    account: "demo-key-id",
+    call: async (path) =>
+      path.endsWith("algoOrder")
+        ? { actualOrderId: "456" }
+        : { status, avgPrice: "110" },
+  };
+  events.record(g, {
+    kind: "watch",
+    leg: "tp",
+    id: "abc",
+    symbol,
+    side: "LONG",
+    entry: 100,
+  });
+  await events.tick(() => g);
+  assert.equal(sent.length, 0);
+  status = "FILLED";
+  await events.tick(() => ({ ...g, account: "real-key-id" }));
+  assert.equal(sent.length, 0);
+  await events.tick(() => g);
+  await events.tick(() => g);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /DEMO.*BTCUSDT/);
+  assert.match(sent[0], /10.00%/);
+});

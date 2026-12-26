@@ -1,3 +1,4 @@
+import { TradingSettings } from "../trade/TradingSettings.jsx";
 import { Appearance } from "../appearance/Appearance.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { AccountPanel } from "../account/AccountPanel.jsx";
@@ -17,6 +18,7 @@ export function Settings({ section, select }) {
             profile: "Tài khoản",
             security: "Bảo mật",
             appearance: "Giao diện",
+            trading: "Trading",
           }}
           value={section}
           change={select}
@@ -24,7 +26,9 @@ export function Settings({ section, select }) {
         />
       </div>
       <div className="report-body">
-        {section === "appearance" ? (
+        {section === "trading" ? (
+          <TradingSettings choose={select} />
+        ) : section === "appearance" ? (
           <Appearance />
         ) : section !== "notices" ? (
           <AccountPanel key={section} tab={section} choose={select} />
