@@ -1,0 +1,116 @@
+.workspace > .season-layer {
+  position: absolute;
+  pointer-events: none;
+  top: 0;
+  left: var(--rail);
+  width: calc(100% - var(--rail));
+  height: 100%;
+  background:
+    radial-gradient(ellipse at 52% -15%, #1d1d36, transparent 65%), #101019;
+}
+.workspace > .season-layer ~ .report {
+  background: transparent;
+}
+.workspace > .season-layer ~ .canvas .react-flow__background {
+  opacity: 0.22;
+}
+.workspace > .season-layer ~ .brand,
+.workspace > .season-layer ~ .report .brand {
+  background: #15141f;
+}
+.workspace > .season-layer ~ .welcome {
+  padding: 16px;
+  background: #11101af5;
+  border-radius: 14px;
+}
+.workspace .season-settings h2 {
+  font-size: 19px;
+}
+.workspace .season-settings p {
+  margin: 8px 0 20px;
+  line-height: 1.55;
+}
+.season-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.season-grid label {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  border: 1px solid #3b394e;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #201f2e;
+  transition: border-color 0.18s;
+}
+.season-grid label:hover {
+  border-color: #807496;
+}
+.season-grid label.selected,
+.season-grid label:focus-within {
+  border-color: #bc99ff;
+  box-shadow: 0 0 0 1px #bc99ff;
+  background: #292339;
+}
+.season-grid canvas {
+  width: 100%;
+  display: block;
+}
+.season-grid label > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 15px 16px 7px;
+  letter-spacing: 0.04em;
+}
+.season-grid label > span {
+  margin: 0 16px 17px;
+  font-size: 14px;
+  color: #c0bdcf;
+  line-height: 1.45;
+}
+.workspace .season-grid input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+}
+@container (max-width: 740px) {
+  .season-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .season-grid label {
+    display: grid;
+    grid-template-columns: 33% 1fr;
+  }
+  .season-grid canvas {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    grid-row: 1/3;
+  }
+  .season-grid label > div {
+    margin: 12px 12px 5px;
+  }
+  .season-grid label > span {
+    margin: 0 12px 12px;
+    font-size: 13px;
+  }
+  .workspace .alerts .season-settings {
+    padding: 16px;
+  }
+}
+@media (max-width: 540px) {
+  .workspace .preferences .brand.alert-tabs > strong {
+    display: none;
+  }
+  .workspace .preferences .brand.alert-tabs .tab-strip {
+    --min-cell: 68px;
+  }
+  .workspace .preferences .brand.alert-tabs {
+    width: calc(100vw - 58px);
+    gap: 0;
+  }
+}

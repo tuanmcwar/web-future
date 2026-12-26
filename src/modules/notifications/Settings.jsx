@@ -1,3 +1,4 @@
+import { Appearance } from "../appearance/Appearance.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { AccountPanel } from "../account/AccountPanel.jsx";
 import React, { useState } from "react";
@@ -15,6 +16,7 @@ export function Settings({ section, select }) {
             notices: "Thông báo",
             profile: "Tài khoản",
             security: "Bảo mật",
+            appearance: "Giao diện",
           }}
           value={section}
           change={select}
@@ -22,7 +24,9 @@ export function Settings({ section, select }) {
         />
       </div>
       <div className="report-body">
-        {section !== "notices" ? (
+        {section === "appearance" ? (
+          <Appearance />
+        ) : section !== "notices" ? (
           <AccountPanel key={section} tab={section} choose={select} />
         ) : (
           <>

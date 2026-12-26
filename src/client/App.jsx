@@ -1,3 +1,4 @@
+import { Scene } from "../modules/appearance/Appearance.jsx";
 import { useBookFocus } from "../modules/orderbook/useBookFocus.js";
 import { useMarketEvents } from "./useMarketEvents.js";
 import { preferences } from "./preferences.js";
@@ -150,6 +151,7 @@ function App() {
   return (
     <Context.Provider value={{ ticks, selected, now, rev, online }}>
       <div className={"workspace" + (compact ? " compact" : "")}>
+        <Scene />
         <Toasts
           jump={(i) => {
             setDeleting(null);

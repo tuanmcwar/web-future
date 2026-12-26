@@ -3,6 +3,8 @@ import { intervals } from "../modules/search/filter.js";
 // Preserve drafts (including an empty threshold) without accepting arbitrary
 // objects. The search endpoint still validates a complete scan separately.
 export function optionValue(key, value) {
+  if (key === "scene" && ["off", "snow", "noel", "tet"].includes(value))
+    return value;
   if (key === "wallTop" && [5, 10].includes(value)) return value;
   if (
     key === "depthFrame" &&
