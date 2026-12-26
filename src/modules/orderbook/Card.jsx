@@ -42,6 +42,24 @@ function HistoryValues({ latest }) {
   );
 }
 
+function DepthRatio({ pct }) {
+  if (!Number.isFinite(pct) || pct < 0 || pct > 100) return null;
+  // Round once so the displayed shares always sum to 100.00%.
+  const hundredths = Math.round(pct * 100);
+  const buy = (hundredths / 100).toFixed(2) + "%";
+  const sell = ((10000 - hundredths) / 100).toFixed(2) + "%";
+  return (
+    <div
+      className="depth-ratio"
+      role="img"
+      aria-label={`Tỷ lệ lệnh chờ ±5%: mua ${buy}, bán ${sell}`}
+    >
+      <div style={{ width: pct + "%" }}><span>{buy}</span></div>
+      <div><span>{sell}</span></div>
+    </div>
+  );
+}
+
 function Summary({ d }) {
   return (
     <>
@@ -63,6 +81,7 @@ function Summary({ d }) {
         </strong>
       </div>
       <Warning d={d} />
+      <DepthRatio pct={d.pct} />
     </>
   );
 }

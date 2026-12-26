@@ -55,13 +55,52 @@ article .source-tags {
   background: #cbd5e117;
 }
 
+.depth-ratio {
+  display: flex;
+  margin-top: 10px;
+  height: 19px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--r);
+  color: #10101c;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 19px;
+}
+.depth-ratio > div {
+  position: relative;
+  min-width: 0;
+}
+.depth-ratio > div:first-child {
+  background: var(--g);
+  transition: width 160ms ease-out;
+}
+.depth-ratio > div:last-child {
+  flex: 1;
+}
+/* Keep labels inside the track even at 0/100 without stretching the fill. */
+.depth-ratio span {
+  position: absolute;
+  left: max(50%, 30px);
+  transform: translateX(-50%);
+}
+.depth-ratio > div:last-child span {
+  left: auto;
+  right: max(50%, 30px);
+  transform: translateX(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .depth-ratio > div:first-child {
+    transition: none;
+  }
+}
+
 .card-history {
   display: grid;
   grid-template-columns: 1.25fr 1fr 1fr;
   gap: 6px 4px;
   margin-top: 12px;
-  padding-top: 9px;
-  border-top: 1px solid var(--line);
   align-items: center;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
