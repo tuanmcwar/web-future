@@ -21,6 +21,21 @@ export function message({ s, kind, frame, t, body }) {
     iso.slice(11, 16) +
     " VN";
   const bold = (v) => "<b>" + v + "</b>";
+  if (kind === "ob")
+    return {
+      text: [
+        bold(s + " | ORDER BOOK BASIS 15M"),
+        time,
+        "Imbalance " + bold(pct(x.before) + " → " + pct(x.imb)),
+        "🟢 BUY " + bold(amount(x.buy)),
+        "🔴 SELL " + bold(amount(x.sell)),
+        "📊 " +
+          (x.snapshot ? "Snapshot" : "Average") +
+          " · Độ sâu ±" +
+          x.depth +
+          "%",
+      ].join("\n\n"),
+    };
   const up = x.change > 0;
   const title =
     kind === "price"

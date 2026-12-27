@@ -309,3 +309,56 @@
   margin: 0 0 15px;
   line-height: 1.6;
 }
+.ob-config {
+  grid-template-columns: 1.1fr 1.4fr 1fr 0.8fr minmax(205px, 1.45fr) auto;
+}
+.ob-rule,
+.ob-rule label,
+.ob-muted {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.ob-rule label {
+  gap: 4px;
+  cursor: pointer;
+  color: var(--text);
+}
+.alert-config.ob-config .ob-rule input[type="checkbox"] {
+  appearance: auto;
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--accent);
+}
+.ob-config input:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+.ob-muted {
+  margin: 10px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ob-muted button,
+.hit-actions button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 1250px) {
+  .ob-config {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 900px) {
+  .ob-config {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 545px) {
+  .ob-config {
+    grid-template-columns: 1fr;
+  }
+}

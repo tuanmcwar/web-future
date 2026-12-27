@@ -72,7 +72,7 @@
 }
 .workspace .alert-tabs .tab-strip {
   flex-shrink: 1;
-  --min-cell: 86px;
+  --min-cell: 130px;
 }
 .workspace .tab-strip.book-tabs {
   --min-cell: 100px;

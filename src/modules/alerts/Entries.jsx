@@ -12,11 +12,37 @@ function Taker({ x, buy }) {
     </span>
   );
 }
-export function Actions({ s, added, busy, removeCoin, addCoin }) {
+export function Actions({
+  s,
+  pause,
+  paused,
+  added,
+  busy,
+  removeCoin,
+  addCoin,
+}) {
   const del = "Xóa " + s + " khỏi Order Book",
     add = "Thêm " + s + " vào Order Book";
   return (
     <div className="hit-actions">
+      {pause && (
+        <button
+          type="button"
+          className="coin-add"
+          aria-pressed={paused}
+          title={(paused ? "Bật lại" : "Tạm dừng") + " thông báo " + s}
+          aria-label={(paused ? "Bật lại" : "Tạm dừng") + " thông báo " + s}
+          disabled={busy}
+          onClick={() => pause(s)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d={paused ? "M6 4L19 12L6 20Z" : "M5 4h4v16H5zM15 4h4v16H15z"}
+            />
+          </svg>
+        </button>
+      )}
       <button
         type="button"
         className="drop"
@@ -51,16 +77,17 @@ function DepthEntry({ row, ...props }) {
       <td>
         <strong>{s}</strong>
         <Copy s={s} />
+        {row.depth && <small> · ±{row.depth}%</small>}
         {limited > 0 && (
           <small
             className="depth-limited"
             title={
               row.snapshot
-                ? "Thiếu phạm vi ±5%"
-                : limited + " mẫu thiếu phạm vi ±5%"
+                ? "Thiếu phạm vi ±" + (row.depth || 5) + "%"
+                : limited + " mẫu thiếu phạm vi ±" + (row.depth || 5) + "%"
             }
           >
-            Thiếu ±5%
+            Thiếu ±{row.depth || 5}%
           </small>
         )}
       </td>

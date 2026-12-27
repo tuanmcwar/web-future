@@ -26,20 +26,67 @@ export function followSymbol(store, s, now, tag = "BASIS") {
     }
   }
 }
-export function depthAlerts(store) {
+export function depthAlerts(store, ob = false) {
   const { db } = store;
-  db.exec(schema.depth);
-  let rule = JSON.parse(
-    db.prepare("SELECT body FROM depth_settings WHERE id=1").get()?.body ||
+  const prefix = ob ? "ob" : "depth";
+  if (ob) {
+    db.exec(schema.obSettings);
+    db.exec(schema.obHits);
+  } else db.exec(schema.depth);
+  const saved = JSON.parse(
+    db.prepare(`SELECT body FROM ${prefix}_settings WHERE id=1`).get()?.body ??
       "null",
-  ) || { enabled: true, direction: "both", threshold: 50 };
+  );
+  let rule = ob
+    ? (saved?.rule ?? {
+        enabled: true,
+        direction: "both",
+        threshold: 50,
+        mode: "both",
+        depth: 5,
+        reversal: true,
+      })
+    : (saved ?? { enabled: true, direction: "both", threshold: 50 });
+  const paused = new Set(ob ? saved?.paused : []);
   let previous;
-  if (!rule.mode) configure({ ...rule, mode: "snapshot" });
-  const insert = db.prepare("INSERT OR IGNORE INTO depth_hits VALUES(?,?,?)");
-
-  function configure({ enabled, direction, threshold, mode = "snapshot" }) {
+  const insert = db.prepare(
+    `INSERT OR IGNORE INTO ${prefix}_hits VALUES(?,?,?)`,
+  );
+  function persist(next) {
+    db.prepare(`INSERT OR REPLACE INTO ${prefix}_settings VALUES(1,?)`).run(
+      JSON.stringify(ob ? { rule: next, paused: [...paused] } : next),
+    );
+    rule = next;
+  }
+  function pause(s, value) {
     if (
-      !["snapshot", "average"].includes(mode) ||
+      !ob ||
+      typeof value !== "boolean" ||
+      (!paused.has(s) && !db.prepare("SELECT 1 FROM ob_hits WHERE s=?").get(s))
+    )
+      throw Error("Coin chưa có cảnh báo");
+    if (value) paused.add(s);
+    else paused.delete(s);
+    persist(rule);
+    if (
+      value &&
+      db.prepare("SELECT 1 FROM sqlite_master WHERE name='notify_queue'").get()
+    )
+      db.prepare(
+        "UPDATE notify_queue SET tg=0,web=0 WHERE kind='ob' AND s=?",
+      ).run(s);
+  }
+  function configure({
+    enabled,
+    direction,
+    threshold,
+    mode = "snapshot",
+    depth,
+    reversal,
+  }) {
+    if (
+      (!["snapshot", "average"].includes(mode) && !(ob && mode === "both")) ||
+      (ob && (![5, 10].includes(depth) || typeof reversal !== "boolean")) ||
       typeof enabled !== "boolean" ||
       !["both", "buy", "sell"].includes(direction) ||
       !Number.isFinite(threshold) ||
@@ -47,58 +94,102 @@ export function depthAlerts(store) {
       threshold > 100000
     )
       throw Error("Điều kiện Order Book không hợp lệ");
-    const updated = { enabled, direction, threshold, mode };
-    db.prepare("INSERT OR REPLACE INTO depth_settings VALUES(1,?)").run(
-      JSON.stringify(updated),
-    );
-    rule = updated;
+    persist({
+      enabled,
+      direction,
+      threshold,
+      mode,
+      ...(ob ? { depth, reversal } : {}),
+    });
     previous = null;
+  }
+  if (!rule.mode) configure({ ...rule, mode: "snapshot" });
+  function read(r, snapshot) {
+    const a = r.data,
+      ten = rule.depth === 10;
+    if (snapshot && (a.onlyAverage || r.t - r.slot * INTERVAL >= 5000)) return;
+    const source = snapshot ? a : a.average;
+    const v = ten ? source?.ten : source;
+    if (
+      !v ||
+      (!snapshot && (v.count !== 900 || source.end !== r.slot * INTERVAL))
+    )
+      return;
+    const narrow = snapshot && !ten;
+    const buy = narrow ? v.buy?.total : v.buy,
+      sell = narrow ? v.sell?.total : v.sell;
+    const imb = averageImbalance(buy, sell);
+    if (!Number.isFinite(imb)) return;
+    return {
+      buy,
+      sell,
+      imb,
+      limited: narrow ? Number(v.buy.range < 5 || v.sell.range < 5) : v.limited,
+    };
   }
   function evaluate(s, t) {
     const slot = Math.floor(t / INTERVAL),
       end = slot * INTERVAL;
     if (
       !rule.enabled ||
+      (ob &&
+        !db
+          .prepare("SELECT 1 FROM coin_tags WHERE s=? AND tag='BASIS'")
+          .get(s)) ||
       t - end >= 5000 ||
       !db.prepare("SELECT 1 FROM coins WHERE s=? AND expires>?").get(s, t)
     )
       return false;
-    const snapshot = rule.mode === "snapshot";
+
     const pair = db
       .prepare(
         "SELECT slot,t,body FROM history WHERE s=? AND slot BETWEEN ? AND ? ORDER BY slot",
       )
       .all(s, slot - 1, slot);
     if (pair.length !== 2) return false;
-    const values = pair.map((r) => {
-      const a = JSON.parse(r.body);
-      if (snapshot && (a.onlyAverage || r.t - r.slot * INTERVAL >= 5000))
-        return;
+    for (const row of pair) row.data = JSON.parse(row.body);
+    let hit,
+      complete = false,
+      limited = false;
+    for (const snapshot of rule.mode === "both"
+      ? [false, true]
+      : [rule.mode === "snapshot"]) {
+      const [prev, cur] = pair.map((r) => read(r, snapshot));
+      if (!prev || !cur) continue;
+      complete = true;
+      limited ||= !!(prev.limited || cur.limited);
+      const side = cur.imb > 0 ? "buy" : "sell",
+        gap = Math.abs(cur.imb);
       if (
-        !snapshot &&
-        (a.average?.count !== 900 || a.average.end !== r.slot * INTERVAL)
+        prev.imb * cur.imb >= 0 ||
+        (!rule.reversal && gap <= rule.threshold) ||
+        (rule.direction !== "both" && rule.direction !== side)
       )
-        return;
-      const buy = snapshot ? a.buy?.total : a.average.buy,
-        sell = snapshot ? a.sell?.total : a.average.sell;
-      const imb = averageImbalance(buy, sell);
-      if (!Number.isFinite(imb)) return;
-      return {
-        buy,
-        sell,
-        imb,
-        limited: snapshot
-          ? Number(a.buy.range < 5 || a.sell.range < 5)
-          : a.average.limited,
+        continue;
+      hit = {
+        ...cur,
+        limited: (prev.limited || 0) + (cur.limited || 0),
+        snapshot,
+        at: end,
+        side,
+        gap,
+        before: prev.imb,
+        ...(ob ? { depth: rule.depth, muted: paused.has(s) } : {}),
       };
-    });
-    const [prev, cur] = values;
-    if (!prev || !cur) return false;
+      break;
+    }
+    if (!complete) return false;
     if (!previous || previous.end !== end)
       previous = {
         end,
         at: end,
-        total: store.list().length,
+        total: ob
+          ? db
+              .prepare(
+                "SELECT COUNT(*) n FROM coin_tags JOIN coins USING(s) WHERE tag='BASIS' AND expires>?",
+              )
+              .get(t).n
+          : store.list().length,
         complete: 0,
         skipped: 0,
         limited: 0,
@@ -109,47 +200,30 @@ export function depthAlerts(store) {
     previous.checked.add(s);
     previous.complete++;
     previous.skipped = previous.total - previous.complete;
-    if (cur.limited || prev.limited) previous.limited++;
-    const side = cur.imb > 0 ? "buy" : "sell",
-      gap = Math.abs(cur.imb);
-    if (
-      prev.imb * cur.imb >= 0 ||
-      gap <= rule.threshold ||
-      (rule.direction !== "both" && rule.direction !== side)
-    )
-      return false;
-    const changed = insert.run(
-      end,
-      s,
-      JSON.stringify({
-        ...cur,
-        limited: (prev.limited || 0) + (cur.limited || 0),
-        snapshot,
-        at: end,
-        side,
-        gap,
-        before: prev.imb,
-      }),
-    ).changes;
+    if (limited) previous.limited++;
+    if (!hit) return false;
+    const changed = insert.run(end, s, JSON.stringify(hit)).changes;
     previous.hits += changed;
     return !!changed;
   }
   const clean = (t) =>
-    db.prepare("DELETE FROM depth_hits WHERE t<=?").run(t - retention);
+    db.prepare(`DELETE FROM ${prefix}_hits WHERE t<=?`).run(t - retention);
   function view(page = 0, t = Date.now()) {
     const cut = t - retention;
     const pages = Math.max(
       1,
       Math.ceil(
         db
-          .prepare("SELECT count(distinct t) AS n FROM depth_hits WHERE t>?")
+          .prepare(
+            `SELECT count(distinct t) AS n FROM ${prefix}_hits WHERE t>?`,
+          )
           .get(cut).n / 5,
       ),
     );
     page = Math.min(pages - 1, Math.max(0, Math.floor(Number(page) || 0)));
     const rows = db
       .prepare(
-        `SELECT * FROM depth_hits WHERE t IN (SELECT DISTINCT t FROM depth_hits WHERE t>? ORDER BY t DESC LIMIT 5 OFFSET ?) ORDER BY t DESC,s`,
+        `SELECT * FROM ${prefix}_hits WHERE t IN (SELECT DISTINCT t FROM ${prefix}_hits WHERE t>? ORDER BY t DESC LIMIT 5 OFFSET ?) ORDER BY t DESC,s`,
       )
       .all(cut, page * 5)
       .map((r) => {
@@ -164,7 +238,9 @@ export function depthAlerts(store) {
       });
     return {
       previous: previous ? { ...previous, checked: undefined } : null,
+      ...(ob ? { paused: [...paused] } : {}),
       rule: {
+        ...(ob ? { depth: rule.depth, reversal: rule.reversal } : {}),
         mode: rule.mode,
         enabled: rule.enabled,
         direction: rule.direction,
@@ -177,5 +253,12 @@ export function depthAlerts(store) {
       next: (Math.floor(t / INTERVAL) + 1) * INTERVAL,
     };
   }
-  return { evaluate, configure, clean, view, enabled: () => rule.enabled };
+  return {
+    pause,
+    evaluate,
+    configure,
+    clean,
+    view,
+    enabled: () => rule.enabled,
+  };
 }

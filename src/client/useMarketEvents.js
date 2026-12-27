@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { arrange } from "../modules/orderbook/layout.js";
 export function useMarketEvents(setNodes) {
   const delta = useRef(0);
   const [now, setNow] = useState(Date.now());
@@ -32,7 +33,7 @@ export function useMarketEvents(setNodes) {
       }
       if (a.coins)
         setNodes((old) =>
-          a.coins.map((c) => {
+          arrange(a.coins).map((c) => {
             const n = old.find((n) => n.id === c.s);
             return n?.dragging
               ? { ...n, data: { ...n.data, latest: c.latest } }
@@ -40,7 +41,13 @@ export function useMarketEvents(setNodes) {
                   id: c.s,
                   type: "coin",
                   position: { x: c.x, y: c.y },
-                  data: { expires: c.expires, tags: c.tags, latest: c.latest },
+                  data: {
+                    zone: c.zone,
+                    boardWidth: c.boardWidth,
+                    expires: c.expires,
+                    tags: c.tags,
+                    latest: c.latest,
+                  },
                 };
           }),
         );

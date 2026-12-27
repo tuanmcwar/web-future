@@ -1,4 +1,11 @@
-# Future 4.0.0-beta.14
+# Future 4.0.0-beta.15
+
+## Thay đổi trong beta.15
+
+- **Order Book** chia ba vùng BASIS, MANUAL và PUMP theo tỷ lệ 40/20/40. Khi nâng cấp, bảng xếp lại các box cũ theo nhóm. Kéo box để lưu vị trí mới. Coin có nhiều nhóm chỉ xuất hiện một lần, theo nhóm BASIS hoặc PUMP được gắn trước.
+- Nhấp phải vào box để thêm nhóm hoặc xóa coin. Nhấp phải vào dây để gỡ nhóm mà vẫn giữ coin và lịch sử. Gỡ dây PUMP sẽ gỡ mọi khung PUMP của coin đó. Khi không còn nhóm, coin về MANUAL.
+- **Trade** có hộp xác nhận hủy phần lệnh còn chờ và đường ngang bám theo chuột. Web kiểm tra giới hạn đòn bẩy khi chọn cặp và kiểm tra lại trước khi mở lệnh. Nếu chưa đọc được giới hạn hoặc mức đã chọn vượt giới hạn, web dừng gửi lệnh và giữ nguyên lựa chọn.
+- Giữ nguyên cơ sở dữ liệu và biến môi trường. Chạy `npm ci`, `npm run build` và `npm start` trong thư mục chứa server.js.
 
 ## Limit GTC và lịch sử giao dịch
 
@@ -147,7 +154,7 @@ Order Book giữ nền rõ khi mở chi tiết. Basis và Tìm kiếm giữ lớ
 
 ## Cài đặt → Thông báo
 
-- **Telegram** và **Web** có công tắc, danh sách 5 loại và nút Lưu riêng. Mặc định chọn hết. Nâng cấp giữ token, kênh, số nến và trạng thái bật/tắt. Bỏ chọn một loại vẫn quét và lưu lịch sử. Các tin Telegram thuộc loại vừa bỏ chọn chưa gửi sẽ được loại khỏi hàng đợi.
+- **Telegram** và **Web** có công tắc, danh sách 6 loại và nút Lưu riêng. Mặc định chọn hết. Nâng cấp giữ token, kênh, số nến và trạng thái bật/tắt. Bỏ chọn một loại vẫn quét và lưu lịch sử. Các tin Telegram thuộc loại vừa bỏ chọn chưa gửi sẽ được loại khỏi hàng đợi.
 - **Web** có 4 vị trí, 3 kích thước, độ hiển thị 30–100%, giới hạn 1–10 thông báo đồng thời và màu viền từng loại. Bật hoặc tắt gộp theo kỳ, tên coin, tạm dừng khi rê chuột và nhấp để mở nhóm.
 - Mặc định tự đóng sau 10 giây. Nếu chọn Không tự đóng, bấm × để nhường chỗ cho thông báo tiếp theo. Xem thử dùng dữ liệu mẫu, không gửi Telegram. Đóng tất cả mẫu trước khi lưu nếu mẫu che nút Lưu.
 - Ảnh Recovery trong Telegram hiển thị từng giờ đóng nến theo giờ Việt Nam, lưới ngang và dọc. Phần trăm Basis nằm giữa Futures và Index. Mốc giờ tròn in đậm, tín hiệu màu xanh. Áp dụng cho 20, 30, 50 và 100 nến.
@@ -197,7 +204,7 @@ Hai tab mặc định bật, dùng chung dữ liệu USDT Perpetual khung 15 ph�
 ## Thay đổi trong bản 1.10.2
 
 - Trên máy tính, nút **+ Add** vẫn hiện cạnh cụm thu phóng khi mở chi tiết. Nhập BTC rồi nhấn Enter để thêm BTCUSDT.
-- Hộp xác nhận **Xóa BTCUSDT?** dùng chung cho bảng chi tiết và hai tab cảnh báo. Nhấn Esc để hủy. Xóa coin sẽ xóa lịch sử Order Book của coin đó và giữ lịch sử cảnh báo.
+- Hộp xác nhận **Xóa BTCUSDT?** dùng chung cho bảng chi tiết và các tab cảnh báo. Nhấn Esc để hủy. Xóa coin sẽ xóa lịch sử Order Book của coin đó và giữ lịch sử cảnh báo.
 - Đã bỏ tab Dòng tiền. Cảnh báo giá vẫn hiển thị Buy / Sell và Delta/Vol.
 
 ## 1. Windows
@@ -302,7 +309,7 @@ Bấm một coin, chọn **Long/Short**, sau đó chọn 5m, 15m, 30m, 1H hoặc
 
 - **Order Book** giữ giao diện kéo thả và năm tab khi mở coin gồm Lịch sử, Long/Short, Tường ±5%, Tường ±10% và Volume. Sidebar có thể thu gọn bằng nút cạnh Futures. Trên điện thoại, đóng bảng chi tiết rồi bấm ☰ để chọn trang.
 - **Tìm kiếm** là bộ lọc thủ công trên danh sách hợp đồng USDT vĩnh cửu đang giao dịch trên Binance Futures ở thời điểm bấm tìm. Khi tìm quá khứ, mã đã hủy niêm yết không xuất hiện. Mã chưa niêm yết ở mốc đó có thể thiếu dữ liệu.
-- **Cảnh báo** gồm hai tab Biến động giá và Order Book, chạy độc lập trên máy chủ và lưu kết quả 7 ngày.
+- **Cảnh báo** gồm ba tab Biến động giá, Order Book Basis và Order Book, chạy độc lập trên máy chủ và lưu kết quả 7 ngày.
 
 ### Cách lọc
 
@@ -334,7 +341,15 @@ Giữ thư mục data khi nâng cấp. Dừng phiên bản cũ bằng Ctrl+C, c�
 ### Tự theo dõi và gia hạn
 
 - Mỗi cảnh báo giá mới ở bất kỳ khung đã chọn nào sẽ thêm coin hoặc đặt lại hạn theo dõi thành 12 giờ từ lúc phát hiện. Vị trí và lịch sử của coin đang theo dõi được giữ nguyên. Nếu đã đủ 50 coin, cảnh báo vẫn được lưu và có thể thêm bằng tay sau khi có chỗ trống.
-- Nút thùng rác xóa coin và lịch sử theo dõi Order Book của coin đó sau khi xác nhận. Hai lịch sử cảnh báo vẫn giữ 7 ngày. Nút dấu cộng cho phép thêm lại. Hai nút đồng bộ theo danh sách coin ở cả hai tab. Khởi động lại không xử lý lại cảnh báo đã lưu.
+- Nút thùng rác xóa coin và lịch sử theo dõi Order Book của coin đó sau khi xác nhận. Các lịch sử cảnh báo vẫn giữ 7 ngày. Nút dấu cộng cho phép thêm lại. Hai nút đồng bộ theo danh sách coin ở các tab. Khởi động lại không xử lý lại cảnh báo đã lưu.
+
+### Cảnh báo → Order Book Basis
+
+- Chỉ kiểm tra coin đang có tag BASIS, kể cả khi có thêm PUMP. Mỗi mốc 15 phút đạt điều kiện ghi một cảnh báo cho từng coin, lưu 7 ngày và không gia hạn coin.
+- Mặc định bật, chọn **Snapshot + Average**, BUY & SELL, ±5% và **Đảo chiều**. So sánh hai kỳ liên tiếp cùng nguồn. Imbalance phải đổi từ âm sang dương hoặc ngược lại. Chế độ **%** còn yêu cầu trị tuyệt đối của kỳ mới vượt mức nhập, ban đầu là 50%.
+- Snapshot lấy trong 5 giây đầu mốc. Average cần đủ 900 mẫu mỗi kỳ. Chỉ cần một nguồn đạt. Khi cả hai đạt, chỉ dùng Average. Độ sâu ±10% cần dữ liệu tích lũy từ bản này. Cột lịch sử đánh dấu khi sổ lệnh thiếu phạm vi.
+- Trong Thao tác, bấm **⏸** dừng thông báo Web và Telegram riêng cho mã đó. Lịch sử vẫn cập nhật. Bấm **▶** ở hàng bất kỳ của mã hoặc danh sách tạm dừng để bật lại từ kỳ tới. Trạng thái được giữ qua khởi động lại và khi thêm lại coin. Không gửi bù.
+- Trong Cài đặt → Thông báo, mỗi kênh có một lựa chọn **Order Book Basis** chung cho hai hướng. Khi nâng cấp, kênh đã chọn tất cả sẽ có thêm loại mới. Nếu trước đó chỉ chọn một số loại, hãy tích thêm loại mới trên kênh muốn nhận.
 
 ### Cảnh báo → Order Book
 

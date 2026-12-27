@@ -1,3 +1,4 @@
+import { Links, BookMenu } from "../modules/orderbook/Links.jsx";
 import { applyPalette } from "../shared/themes.js";
 import { Trade } from "../modules/trade/Trade.jsx";
 import { Scene } from "../modules/appearance/Appearance.jsx";
@@ -61,6 +62,12 @@ function App() {
   const flow = useRef(),
     prev = useRef(),
     timer = useRef();
+  const [menu, setMenu] = useState(null);
+  function openMenu(e, n, group) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (!selected) setMenu({ n, group, x: e.clientX, y: e.clientY });
+  }
   const coin = nodes.find((n) => n.id === selected);
   const compact = !mobile && mini;
   useBookFocus(canvas, flow, coin, mobile);
@@ -116,11 +123,6 @@ function App() {
       if (op === "add") {
         setAdd(false);
         if (page !== "book" || coin) note("Đã thêm " + a.s + " vào Order Book");
-        if (coin) return;
-        flow.current.setCenter(pos.x + 172, pos.y + 152, {
-          zoom: Math.min(1, (innerWidth - 24) / 344),
-          duration: 250,
-        });
       }
     } catch (e) {
       note(e.message);
@@ -134,28 +136,7 @@ function App() {
   }
   async function addCoin(name) {
     if (busy) return;
-    const pos = flow.current.screenToFlowPosition({
-      x:
-        canvas.current.getBoundingClientRect().left +
-        canvas.current.clientWidth / 2,
-      y: innerHeight / 2,
-    });
-    pos.x = Math.round(pos.x - 172);
-    pos.y = Math.round(pos.y - 152);
-    const start = pos.x;
-    while (
-      nodes.some(
-        (n) =>
-          Math.abs(n.position.x - pos.x) < 365 &&
-          Math.abs(n.position.y - pos.y) < 370,
-      )
-    ) {
-      pos.x += 382;
-      if (pos.x - start > 800) {
-        pos.x = start;
-        pos.y += 380;
-      }
-    }
+    const pos = { x: 0, y: 0 };
     setBusy(true);
     await act("add", name, pos);
     setBusy(false);
@@ -230,7 +211,9 @@ function App() {
             onInit={(f) => {
               flow.current = f;
             }}
-            minZoom={0.12}
+            minZoom={0.002}
+            proOptions={{ hideAttribution: true }}
+            onNodeContextMenu={(e, n) => openMenu(e, n)}
             maxZoom={2}
             nodeDragThreshold={5}
             nodeClickDistance={5}
@@ -241,6 +224,7 @@ function App() {
             onNodeDragStop={(_, n) => act("move", n.id, n.position)}
             onPaneClick={close}
           >
+            <Links nodes={nodes} focused={!!coin} menu={openMenu} />
             <Background gap={28} size={1.25} color="var(--edge)" />
             <Controls showInteractive={false}>
               {(!mobile || !coin) && (
@@ -254,6 +238,12 @@ function App() {
               )}
             </Controls>
           </ReactFlow>
+          <BookMenu
+            value={menu}
+            close={() => setMenu(null)}
+            act={act}
+            remove={setDeleting}
+          />
         </div>
         {page === "trade" && (
           <Trade

@@ -28,6 +28,7 @@ export function storage(path) {
   db.exec("PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL;");
   db.exec(schema.book);
   db.exec(schema.tags);
+  db.exec(schema.pins);
   const sql = (q) => db.prepare(q);
   const newest = sql(
     "SELECT t,body FROM history WHERE s=? ORDER BY slot DESC LIMIT 1",
@@ -38,13 +39,42 @@ export function storage(path) {
     latest,
     list: () => sql("SELECT * FROM coins ORDER BY rowid").all(),
     cards: () =>
-      sql(`SELECT coins.*, (SELECT json_group_array(tag) FROM
+      sql(`SELECT coins.*, EXISTS(SELECT 1 FROM pins WHERE pins.s=coins.s) pinned, (SELECT json_group_array(tag) FROM
       (SELECT tag FROM coin_tags WHERE coin_tags.s=coins.s ORDER BY created,tag)) AS tags
       FROM coins ORDER BY coins.rowid`)
         .all()
         .map((r) => ({ ...r, tags: JSON.parse(r.tags), latest: latest(r.s) })),
-    tag: (s, tag, t) =>
-      sql("INSERT OR IGNORE INTO coin_tags VALUES(?,?,?)").run(s, tag, t),
+    tag(s, tag, t) {
+      const result = sql("INSERT OR IGNORE INTO coin_tags VALUES(?,?,?)").run(
+        s,
+        tag,
+        t,
+      );
+      if (result.changes && tag !== "MANUAL") {
+        sql("DELETE FROM coin_tags WHERE s=? AND tag='MANUAL'").run(s);
+        if (sql("SELECT count(*) n FROM coin_tags WHERE s=?").get(s).n === 1)
+          sql("DELETE FROM pins WHERE s=?").run(s);
+      }
+      return result;
+    },
+    group(s, group, link, t) {
+      if (!["BASIS", "PUMP"].includes(group)) throw Error("Nhóm không hợp lệ");
+      const condition =
+        group === "BASIS" ? "tag='BASIS'" : "(tag='PUMP' OR tag LIKE 'PUMP %')";
+      if (link) {
+        if (!sql("SELECT 1 FROM coin_tags WHERE s=? AND " + condition).get(s))
+          this.tag(s, group, t);
+      } else {
+        if (
+          !sql("DELETE FROM coin_tags WHERE s=? AND " + condition).run(s)
+            .changes
+        )
+          return;
+        sql("DELETE FROM pins WHERE s=?").run(s);
+        if (!sql("SELECT 1 FROM coin_tags WHERE s=?").get(s))
+          this.tag(s, "MANUAL", t);
+      }
+    },
     add(s, x, y, t, tag = "MANUAL") {
       db.exec("SAVEPOINT add_coin");
       try {
@@ -62,7 +92,11 @@ export function storage(path) {
         throw e;
       }
     },
-    move: (s, x, y) => sql("UPDATE coins SET x=?,y=? WHERE s=?").run(x, y, s),
+    move(s, x, y) {
+      const result = sql("UPDATE coins SET x=?,y=? WHERE s=?").run(x, y, s);
+      if (result.changes) sql("INSERT OR IGNORE INTO pins VALUES(?)").run(s);
+      return result;
+    },
     renew: (s, t) =>
       sql("UPDATE coins SET expires=? WHERE s=? AND expires>?").run(
         t + TTL,

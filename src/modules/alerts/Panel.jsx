@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { clock, day } from "./format.js";
 import { DepthEntry, Entry } from "./Entries.jsx";
 
-function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
+function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
   const Row = depth ? DepthEntry : Entry;
   const [data, set] = useState(null),
     [form, edit] = useState(null),
@@ -15,7 +15,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
   const offset = useRef(0),
     seq = useRef(0),
     saving = useRef(false);
-  async function fetchData(save = false) {
+  async function fetchData(save = false, pause = null) {
     if (saving.current) return;
     saving.current = save;
     const id = ++seq.current;
@@ -23,7 +23,11 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
       const r = await fetch(
         save
           ? "/action"
-          : (depth ? "/depth-alerts?page=" : "/alerts?page=") + page,
+          : (ob
+              ? "/ob-alerts?page="
+              : depth
+                ? "/depth-alerts?page="
+                : "/alerts?page=") + page,
         save
           ? {
               method: "POST",
@@ -31,10 +35,16 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                 "Content-Type": "application/json",
                 "X-Dashboard": "1",
               },
-              body: JSON.stringify({
-                op: depth ? "depthSettings" : "priceSettings",
-                rule: { ...form, threshold: Number(form.threshold) },
-              }),
+              body: JSON.stringify(
+                pause ?? {
+                  op: ob
+                    ? "obSettings"
+                    : depth
+                      ? "depthSettings"
+                      : "priceSettings",
+                  rule: { ...form, threshold: Number(form.threshold) },
+                },
+              ),
             }
           : undefined,
       );
@@ -44,9 +54,13 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
       offset.current = d.now - Date.now();
       tick(d.now);
       set(d);
-      edit((v) => (save || !v ? d.rule : v));
+      edit((v) => ((save && !pause) || !v ? d.rule : v));
       fail("");
-      if (save) {
+      if (pause)
+        note(
+          (pause.paused ? "Đã tạm dừng báo " : "Đã bật lại báo ") + pause.name,
+        );
+      else if (save) {
         go(0);
         note("Đã lưu cài đặt");
       }
@@ -69,6 +83,14 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
       seq.current++;
     };
   }, [page]);
+  function pause(name) {
+    fetchData(true, {
+      op: "obPause",
+      name,
+      paused: !data.paused.includes(name),
+      page,
+    });
+  }
   function change(x) {
     edit({ ...form, ...x });
     note("");
@@ -95,7 +117,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
           >
             <div className="row">
               {depth ? (
-                <h2>Cảnh báo Order Book</h2>
+                <h2>Cảnh báo Order Book{ob && " Basis"}</h2>
               ) : (
                 <h2>
                   Giá {form.direction === "up" ? "tăng" : "giảm"} trong nến{" "}
@@ -112,11 +134,12 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                 {form.enabled ? "Bật" : "Tắt"} <span />
               </button>
             </div>
-            <div className="alert-config">
+            <div className={ob ? "alert-config ob-config" : "alert-config"}>
               {depth ? (
                 <>
                   <label>
-                    Phạm vi<div>Coin đang theo dõi · 15m</div>
+                    Phạm vi
+                    <div>{ob ? "Coin BASIS" : "Coin đang theo dõi"} · 15m</div>
                   </label>
                   <label>
                     Dữ liệu
@@ -126,6 +149,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                     >
                       <option value="snapshot">Snapshot</option>
                       <option value="average">Average</option>
+                      {ob && <option value="both">Snapshot + Average</option>}
                     </select>
                   </label>
                   <label>
@@ -170,18 +194,60 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                   </label>
                 </>
               )}
-              <label>
-                Ngưỡng (%)
+              {ob && (
+                <label>
+                  Độ sâu
+                  <select
+                    value={form.depth}
+                    onChange={(e) => change({ depth: +e.target.value })}
+                  >
+                    <option value="5">±5%</option>
+                    <option value="10">±10%</option>
+                  </select>
+                </label>
+              )}
+              <span className="threshold-control">
+                {ob ? (
+                  <span className="ob-rule">
+                    Ngưỡng{" "}
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={form.reversal}
+                        onChange={() =>
+                          change({
+                            reversal: true,
+                            threshold:
+                              form.threshold === "" ? 50 : form.threshold,
+                          })
+                        }
+                      />{" "}
+                      Đảo chiều
+                    </label>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={!form.reversal}
+                        onChange={() => change({ reversal: false })}
+                      />{" "}
+                      %
+                    </label>
+                  </span>
+                ) : (
+                  "Ngưỡng (%)"
+                )}
                 <input
                   type="number"
+                  aria-label="Ngưỡng (%)"
+                  disabled={ob && form.reversal}
                   required
                   step="any"
                   min="0"
                   max="100000"
-                  value={form.threshold}
+                  value={ob && form.reversal ? "" : form.threshold}
                   onChange={(e) => change({ threshold: e.target.value })}
                 />
-              </label>
+              </span>
               <button className="save-alert">Lưu cài đặt</button>
             </div>
             <div className="alert-live" role="status">
@@ -205,17 +271,20 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                             " coin"
                           : "● Chưa theo dõi coin"}
                       </span>
-                      <span>Độ sâu ±5%</span>
+                      <span>Độ sâu ±{data.rule.depth || 5}%</span>
                       <span>
-                        {data.rule.mode === "average"
-                          ? "Average · 900/900 mẫu mỗi kỳ"
-                          : "Snapshot"}{" "}
-                        · Hai mốc liên tiếp đổi dấu và vượt ngưỡng · Không gia
+                        {data.rule.mode === "both"
+                          ? "Snapshot hoặc Average · Ưu tiên Average"
+                          : data.rule.mode === "average"
+                            ? "Average · 900/900 mẫu mỗi kỳ"
+                            : "Snapshot"}{" "}
+                        · Hai mốc liên tiếp đổi dấu
+                        {!data.rule.reversal && " và vượt ngưỡng"} · Không gia
                         hạn
                       </span>
                     </>
                   ) : (
-                    <span>Đã tắt cảnh báo Order Book</span>
+                    <span>Đã tắt cảnh báo Order Book{ob && " Basis"}</span>
                   )}
                 </>
               ) : data.rule.enabled ? (
@@ -291,7 +360,9 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                     {data.market.previous.limited > 0
                       ? " · " +
                         data.market.previous.limited +
-                        " coin thiếu độ sâu ±5%"
+                        " coin thiếu độ sâu ±" +
+                        (data.rule.depth || 5) +
+                        "%"
                       : ""}
                   </>
                 )}
@@ -301,6 +372,20 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
               <div className="warn">
                 {data.failures > 0 ? data.failures + " mã lỗi · " : ""}
                 {data.error}
+              </div>
+            )}
+            {ob && data.paused.length > 0 && (
+              <div className="ob-muted">
+                Tạm dừng thông báo · Vẫn lưu lịch sử{" "}
+                {data.paused.map((s) => (
+                  <button
+                    key={s}
+                    title={"Bật lại báo " + s}
+                    onClick={() => pause(s)}
+                  >
+                    ▶ {s}
+                  </button>
+                ))}
               </div>
             )}
             {!groups.size && (
@@ -321,6 +406,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                     <b>
                       {snapshot ? (
                         <>
+                          {ob && "Snapshot · "}
                           {day(at ?? t)} · {clock(at ?? t)} VN
                         </>
                       ) : (
@@ -381,6 +467,8 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
                             <Row
                               removeCoin={removeCoin}
                               key={row.s}
+                              pause={ob ? pause : null}
+                              paused={data.paused?.includes(row.s)}
                               row={row}
                               show={show}
                               added={nodes.some((x) => x.id === row.s)}

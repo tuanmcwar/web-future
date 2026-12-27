@@ -28,9 +28,14 @@ const basisApp = basis(store, {
     sync();
   },
 });
-const depth = depthAlerts(store);
+const depth = depthAlerts(store),
+  ob = depthAlerts(store, true);
+ob.clean(Date.now());
 depth.clean(Date.now());
-setInterval(() => depth.clean(Date.now()), 60000);
+setInterval(() => {
+  depth.clean(Date.now());
+  ob.clean(Date.now());
+}, 60000);
 let alertNotice;
 const alerts = priceAlerts(store.db, {
   stream,
@@ -64,8 +69,9 @@ const emit = (msg, to = clients) => {
 function save(a, t) {
   if (active.get(a.s) !== a) return;
   if (saveDepth(a, t, store)) {
-    const hit = depth.evaluate(a.s, t);
-    emit({ history: a.s, latest: store.latest(a.s), alerts: hit });
+    const hit = depth.evaluate(a.s, t),
+      basisHit = ob.evaluate(a.s, t);
+    emit({ history: a.s, latest: store.latest(a.s), alerts: hit || basisHit });
   }
 }
 const notices = notifications(store.db, emit);
@@ -73,15 +79,17 @@ setInterval(
   () => notices.tick().catch(() => console.warn("Lỗi xử lý thông báo")),
   500,
 );
-function depthView(page) {
-  const data = depth.view(page);
+function depthView(page, basisOnly = false) {
+  const data = (basisOnly ? ob : depth).view(page);
+  const coins = [...active.values()].filter(
+    (a) => !basisOnly || a.tags?.includes("BASIS"),
+  );
   return {
     ...data,
     market: {
-      total: active.size,
-      ready: [...active.values()].filter(
-        (a) => a.data && Date.now() - a.received < 5000,
-      ).length,
+      total: coins.length,
+      ready: coins.filter((a) => a.data && Date.now() - a.received < 5000)
+        .length,
       previous: data.previous,
     },
   };
@@ -139,6 +147,7 @@ export {
   basisRatios,
   basisApp,
   depth,
+  ob,
   alerts,
   checkAlerts,
   clients,

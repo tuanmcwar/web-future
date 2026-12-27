@@ -82,6 +82,15 @@ function fake() {
         };
       case "v2/ticker/price":
         return { price: 95000 };
+      case "v1/leverageBracket":
+        return [
+          {
+            symbol,
+            brackets: [
+              { initialLeverage: 50, notionalFloor: 0, notionalCap: 100000 },
+            ],
+          },
+        ];
       case "v1/leverage":
         return { leverage: 20 };
       case "v1/order":
@@ -745,4 +754,67 @@ test("Mất phản hồi của SL chỉ tra cứu mã, không gửi trùng", asy
   await resumed.tick(g);
   assert.deepEqual(sent, ["LIMIT", "STOP_MARKET", "TAKE_PROFIT"]);
   assert.equal(resumed.pending(g).length, 0);
+});
+test("Kiểm tra giới hạn trước mọi thao tác ghi, không hạ đòn bẩy thay người dùng", async () => {
+  const { writes, call } = fake();
+  const capped = async (path, ...args) =>
+    path === "v1/leverageBracket"
+      ? [
+          {
+            symbol,
+            brackets: [
+              { notionalFloor: 0, notionalCap: 150, initialLeverage: 20 },
+              { notionalFloor: 150, notionalCap: 100000, initialLeverage: 10 },
+            ],
+          },
+        ]
+      : call(path, ...args);
+  await assert.rejects(
+    execute(capped, order, empty, defaults, ok),
+    /tối đa ×14/,
+  );
+  await assert.rejects(
+    execute(
+      async (path, ...args) =>
+        path === "v1/leverageBracket" ? [] : call(path, ...args),
+      order,
+      empty,
+      defaults,
+      ok,
+    ),
+    /Chưa xác minh/,
+  );
+  assert.equal(writes.length, 0);
+});
+test("Giữ đòn bẩy đã khớp với cấu hình, kiểm tra lại -4028 và không lặp lệnh", async () => {
+  for (const [initial, actual] of [
+    [20, 20],
+    [10, 20],
+    [10, 10],
+  ]) {
+    const { writes, call } = fake();
+    let posts = 0;
+    const change = async (path, ...args) => {
+      if (path === "v1/leverage") {
+        posts++;
+        throw Object.assign(Error(), { code: -4028 });
+      }
+      if (path === "v1/symbolConfig") return [{ symbol, leverage: actual }];
+      return call(path, ...args);
+    };
+    const task = execute(
+      change,
+      order,
+      { ...empty, symbolConfig: [{ symbol, leverage: initial }] },
+      defaults,
+      ok,
+    );
+    if (actual !== 20) await assert.rejects(task, /-4028/);
+    else await task;
+    assert.equal(posts, initial === 20 ? 0 : 1);
+    assert.equal(
+      writes.filter(([path]) => path === "v1/order").length,
+      actual === 20 ? 1 : 0,
+    );
+  }
 });

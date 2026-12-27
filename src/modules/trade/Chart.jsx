@@ -1,7 +1,11 @@
 import { chartColor } from "../../shared/themes.js";
 import { precision, paintLegend } from "../alerts/legend.js";
 import React, { useEffect, useRef, useState } from "react";
-import { CandlestickSeries, createChart } from "lightweight-charts";
+import {
+  CrosshairMode,
+  CandlestickSeries,
+  createChart,
+} from "lightweight-charts";
 import { attachRuler } from "../alerts/ruler.js";
 import { combineBars } from "../alerts/chart-values.js";
 import { time } from "./model.js";
@@ -63,6 +67,7 @@ export function Chart({ bars, order, info, button, arm }) {
     let hover = null;
     const legend = () => paintLegend(info.current, data.current, hover, digits);
     const chart = createChart(plot.current.firstChild, {
+      crosshair: { mode: CrosshairMode.Normal },
       autoSize: true,
       layout: {
         background: { color: "transparent" },

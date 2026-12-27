@@ -1,3 +1,4 @@
+import { allows, maximum } from "./leverage.js";
 import { TradeNotices } from "./TradeNotices.jsx";
 import { useTrading } from "./useTrading.js";
 import React, { useState, useRef, useEffect } from "react";
@@ -132,23 +133,57 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
     input("");
   }
   const order = plan(side, [close, +manual, lastPrice][mode], form);
+  const [limits, setLimits] = useState(null);
+  useEffect(() => {
+    let active = true,
+      timer;
+    function load() {
+      ledger
+        .limits(symbol)
+        .then((v) => {
+          if (active) setLimits(v);
+        })
+        .catch((e) => {
+          if (active) {
+            setLimits({ symbol, error: e.message });
+            timer = setTimeout(load, 30000);
+          }
+        });
+    }
+    load();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [symbol, ledger.revision]);
+  const tiers = limits?.symbol === symbol ? limits.tiers : null;
+  const max = tiers ? maximum(tiers, form.margin) : 0;
+  const leverageIssue = !tiers
+    ? (limits?.symbol === symbol && limits.error) || "Đang kiểm tra đòn bẩy…"
+    : !allows(tiers, form.margin, form.leverage)
+      ? max
+        ? symbol + " · Chọn đòn bẩy tối đa ×" + max
+        : "Kiểm tra ký quỹ"
+      : "";
   const issue = busy
     ? "Đang xử lý…"
     : !ready
       ? symbol + " · Chờ đồng bộ"
-      : !lastPrice
-        ? "Chờ giá Binance"
-        : !order
-          ? "Kiểm tra Entry và thông số"
-          : form.margin > config.maxMargin
-            ? "Vượt giới hạn ký quỹ"
-            : !Number.isFinite(availableUSDT)
-              ? "Chưa có hạn mức USDT"
-              : form.margin > availableUSDT
-                ? "Không đủ số dư"
-                : active.length + ledger.otherCount >= config.maxTrades
-                  ? "Đạt giới hạn vị thế và lệnh chờ"
-                  : "";
+      : leverageIssue
+        ? leverageIssue
+        : !lastPrice
+          ? "Chờ giá Binance"
+          : !order
+            ? "Kiểm tra Entry và thông số"
+            : form.margin > config.maxMargin
+              ? "Vượt giới hạn ký quỹ"
+              : !Number.isFinite(availableUSDT)
+                ? "Chưa có hạn mức USDT"
+                : form.margin > availableUSDT
+                  ? "Không đủ số dư"
+                  : active.length + ledger.otherCount >= config.maxTrades
+                    ? "Đạt giới hạn vị thế và lệnh chờ"
+                    : "";
   async function place(p) {
     show(null);
     if (
@@ -185,7 +220,14 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
       <div className="trade-field">
         <span>{label}</span>
         {presets.map((x) => (
-          <button key={x} aria-pressed={form[k] === x} onClick={() => patch(x)}>
+          <button
+            key={x}
+            disabled={
+              k === "leverage" && (!tiers || !allows(tiers, form.margin, x))
+            }
+            aria-pressed={form[k] === x}
+            onClick={() => patch(x)}
+          >
             {x}
             {unit === "USDT" ? "" : unit}
           </button>
@@ -194,7 +236,11 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
           <input
             aria-label={label}
             type="number"
-            step="any"
+            step={k === "leverage" ? 1 : "any"}
+            max={k === "leverage" ? max : undefined}
+            title={
+              k === "leverage" && max ? symbol + " · Tối đa ×" + max : undefined
+            }
             value={form[k]}
             onChange={(e) =>
               patch(e.target.value === "" ? "" : +e.target.value)

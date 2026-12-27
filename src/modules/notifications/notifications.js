@@ -13,6 +13,7 @@ export function notifications(db, emit, post = fetch, env = process.env) {
   const sql = (q) => db.prepare(q);
   // Connection-local triggers capture only new, committed signals, never previous history.
   db.exec(schema.notice);
+  db.exec(schema.obHits);
   const trading = tradeChannel(db, env);
   let config = JSON.parse(
     sql("SELECT body FROM notify_config WHERE id=1").get()?.body ?? "null",
@@ -23,13 +24,31 @@ export function notifications(db, emit, post = fetch, env = process.env) {
     );
     config = c;
   }
-  persist({ tgTypes: kinds, webTypes: kinds, display: defaults, ...config });
+  if (!config.display?.colors?.ob)
+    for (const key of ["tgTypes", "webTypes"]) {
+      if (
+        config[key] &&
+        kinds.every((k) => k === "ob" || config[key].includes(k))
+      )
+        config[key] = kinds;
+    }
+  persist({
+    tgTypes: kinds,
+    webTypes: kinds,
+    ...config,
+    display: {
+      ...defaults,
+      ...config.display,
+      colors: { ...defaults.colors, ...config.display?.colors },
+    },
+  });
   for (const [source, kind, frame] of [
     ["price", "'price'", "NEW.frame"],
     ["basis", "NEW.kind", "'15m'"],
+    ["ob", "'ob'", "'15m'"],
     ["depth", "json_extract(NEW.body,'$.side')", "'15m'"],
   ]) {
-    db.exec(`CREATE TEMP TRIGGER IF NOT EXISTS enqueue_${source} AFTER INSERT ON ${source}_hits BEGIN
+    db.exec(`CREATE TEMP TRIGGER IF NOT EXISTS enqueue_${source} AFTER INSERT ON ${source}_hits ${source === "ob" ? "WHEN NOT coalesce(json_extract(NEW.body,'$.muted'),0)" : ""} BEGIN
     INSERT OR IGNORE INTO notify_queue(kind,t,s,frame,body,web,tg)
     SELECT ${kind},NEW.t,NEW.s,${frame},NEW.body,json_extract(body,'$.web') AND ${kind} IN (SELECT value FROM json_each(notify_config.body,'$.webTypes')),
     json_extract(body,'$.enabled') AND ${kind} IN (SELECT value FROM json_each(notify_config.body,'$.tgTypes')) FROM notify_config WHERE id=1;
@@ -196,11 +215,9 @@ export function notifications(db, emit, post = fetch, env = process.env) {
         ? e.retry * 1000
         : 5000 * 2 ** Math.min(item.tries, 6);
       if (e.retry) next = Date.now() + wait;
-      sql("UPDATE notify_queue SET tg=?,tries=tries+1,due=? WHERE id=?").run(
-        !e.retry && item.tries >= 5 ? -1 : 1,
-        Date.now() + wait,
-        item.id,
-      );
+      sql(
+        "UPDATE notify_queue SET tg=?,tries=tries+1,due=? WHERE id=? AND tg=1",
+      ).run(!e.retry && item.tries >= 5 ? -1 : 1, Date.now() + wait, item.id);
     } finally {
       busy = false;
       next = Math.max(next, Date.now() + 1100);

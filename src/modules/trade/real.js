@@ -1,3 +1,4 @@
+import { brackets, allows, maximum } from "./leverage.js";
 import { gtcQueue } from "./gtc.js";
 import { accountSummary } from "./asset-mode.js";
 import { tradeEvents } from "./trade-events.js";
@@ -91,6 +92,7 @@ async function snapshot(call, multi) {
   }
   return {
     summary: await accountSummary(account, multi, call),
+    symbolConfig: config,
     crossSymbols: new Set(
       config
         .filter((c) => ["CROSSED", "CROSS"].includes(c.marginType))
@@ -284,6 +286,14 @@ export async function execute(
     "Khối lượng ngoài giới hạn Binance.",
   );
   levels(px);
+  const tiers = await brackets(call, symbol);
+  const max = maximum(tiers, input.margin);
+  check(
+    allows(tiers, input.margin, input.leverage),
+    max
+      ? symbol + " · Đòn bẩy tối đa ×" + max + " với ký quỹ này. Hãy chọn lại."
+      : symbol + " · Kiểm tra lại ký quỹ và đòn bẩy.",
+  );
   check(valid());
   if (!state.summary.multi)
     try {
@@ -294,8 +304,24 @@ export async function execute(
       if (e.code !== -4046) throw e;
     }
   check(valid(), "Phiên hoặc tài khoản đã thay đổi.");
-  const leverage = await send("leverage", { leverage: input.leverage });
-  check(+leverage.leverage === input.leverage && valid());
+  const current = state.symbolConfig?.find((c) => c.symbol === symbol);
+  if (+current?.leverage !== input.leverage) {
+    try {
+      const leverage = await send("leverage", { leverage: input.leverage });
+      check(+leverage.leverage === input.leverage);
+    } catch (e) {
+      if (e.code !== -4028) throw e;
+      const fresh = await call("v1/symbolConfig", { symbol });
+      check(
+        +fresh.find((c) => c.symbol === symbol)?.leverage === input.leverage,
+        symbol +
+          " · Binance -4028 · Không đặt được đòn bẩy ×" +
+          input.leverage +
+          ". Hãy kiểm tra giới hạn tài khoản và chọn lại.",
+      );
+    }
+  }
+  check(valid());
   const id = "fw-e-" + uid();
   const params = {
     symbol,
@@ -437,6 +463,17 @@ export function tradingDesk(
     check(valid(), "Phiên đã hết hạn.");
     if (cmd === "status") return account.status();
     check(!writing, "Đang xử lý yêu cầu giao dịch.");
+    if (cmd === "brackets") {
+      const g = active();
+      check(
+        input.revision === g.revision &&
+          typeof input.symbol === "string" &&
+          /^[A-Z0-9]{2,30}USDT$/.test(input.symbol),
+      );
+      const tiers = await brackets(g.call, input.symbol);
+      check(valid() && g === current);
+      return { symbol: input.symbol, tiers };
+    }
     if (cmd === "book") {
       const g = active();
       if (g.call.limited?.())

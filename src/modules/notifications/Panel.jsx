@@ -184,7 +184,10 @@ function Panel({ scope, active }) {
       <div className="channel-types">
         <div className="row">
           <h3>
-            Loại thông báo <small>{selected.length}/5</small>
+            Loại thông báo{" "}
+            <small>
+              {selected.length}/{kinds.length}
+            </small>
           </h3>
           <label>
             <input

@@ -21,9 +21,20 @@ export class DepthAverage {
           sell: this.sell / n,
           imb: averageImbalance(this.buy / n, this.sell / n),
           limited: this.limited,
+          ...(this.n10
+            ? {
+                ten: {
+                  count: this.n10,
+                  buy: this.b10 / this.n10,
+                  sell: this.s10 / this.n10,
+                  limited: this.l10,
+                },
+              }
+            : {}),
         };
       }
       this.start = start;
+      this.n10 = this.b10 = this.s10 = this.l10 = 0;
       this.count = this.buy = this.sell = this.limited = 0;
     }
     const sec = Math.floor(t / 1000);
@@ -34,6 +45,13 @@ export class DepthAverage {
     ) {
       this.last = sec;
       this.count++;
+      const ten = wideTotals(data);
+      if (ten) {
+        this.n10++;
+        this.b10 += ten.buy;
+        this.s10 += ten.sell;
+        this.l10 += ten.limited;
+      }
       this.buy += data.buy.total;
       this.sell += data.sell.total;
 
@@ -41,6 +59,15 @@ export class DepthAverage {
     }
     return done;
   }
+}
+function wideTotals(data) {
+  const w = data.wide;
+  if (w?.buy?.total > 0 && w?.sell?.total > 0)
+    return {
+      buy: w.buy.total,
+      sell: w.sell.total,
+      limited: Number(w.buy.range < 10 || w.sell.range < 10),
+    };
 }
 export function saveDepth(a, t, store, onAverage) {
   if (t >= a.expires) return false;
@@ -62,7 +89,9 @@ export function saveDepth(a, t, store, onAverage) {
   if (snapshot) {
     a.slot = slot;
     const average = done?.end === slot * INTERVAL ? done : null;
-    changed = !!store.record(a.s, t, { ...data, average }) || changed;
+    changed =
+      !!store.record(a.s, t, { ...data, ten: wideTotals(data), average }) ||
+      changed;
   }
   if (done) onAverage?.(a.s, done, t);
   return changed;

@@ -15,6 +15,9 @@ export const schema = {
   search: `CREATE TABLE IF NOT EXISTS last_search(id INTEGER PRIMARY KEY, body TEXT NOT NULL);`,
   basis: `CREATE TABLE IF NOT EXISTS basis_settings(kind TEXT PRIMARY KEY,body TEXT);
  CREATE TABLE IF NOT EXISTS basis_hits(kind TEXT,t INTEGER,s TEXT,body TEXT,chart TEXT,PRIMARY KEY(kind,t,s));`,
+  obHits: `CREATE TABLE IF NOT EXISTS ob_hits(t INTEGER,s TEXT,body TEXT, PRIMARY KEY(t,s));`,
+  obSettings: `CREATE TABLE IF NOT EXISTS ob_settings(id INTEGER PRIMARY KEY, body TEXT);`,
+  pins: `CREATE TABLE IF NOT EXISTS pins(s TEXT PRIMARY KEY REFERENCES coins(s) ON DELETE CASCADE);`,
   depth: `CREATE TABLE IF NOT EXISTS depth_settings(id INTEGER PRIMARY KEY, body TEXT);
  CREATE TABLE IF NOT EXISTS depth_hits(t INTEGER,s TEXT,body TEXT, PRIMARY KEY(t,s));`,
   price: `CREATE TABLE IF NOT EXISTS price_rule(id INTEGER PRIMARY KEY,body TEXT);

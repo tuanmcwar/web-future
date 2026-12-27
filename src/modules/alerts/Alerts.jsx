@@ -6,7 +6,11 @@ import { Panel } from "./Panel.jsx";
 export default function Alerts(props) {
   const [hit, show] = useState(null);
   const [depth, choose] = useState(
-    ["buy", "sell"].includes(props.target?.kind),
+    props.target?.kind === "ob"
+      ? 1
+      : ["buy", "sell"].includes(props.target?.kind)
+        ? 2
+        : 0,
   );
   return (
     <div className="report alerts">
@@ -14,13 +18,19 @@ export default function Alerts(props) {
         <strong>Cảnh báo</strong>
         <Tabs
           label="Cảnh báo"
-          items={["Biến động giá", "Order Book"]}
+          items={["Biến động giá", "Order Book Basis", "Order Book"]}
           width={140}
           value={+depth}
-          change={(i) => choose(!!i)}
+          change={choose}
         />
       </div>
-      <Panel key={String(depth)} {...props} depth={depth} show={show} />
+      <Panel
+        key={String(depth)}
+        {...props}
+        depth={!!depth}
+        ob={depth === 1}
+        show={show}
+      />
       {hit && (
         <Detail
           hit={hit}

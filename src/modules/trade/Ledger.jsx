@@ -1,11 +1,49 @@
 import { columns, total, positionTime, holdingTime } from "./columns.js";
 import { remaining, signedCost } from "./costs.js";
 import { PositionDialog } from "./Protection.jsx";
-import React, { useState, useEffect } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { money, price } from "./model.js";
 export const profit = (p, quote) =>
   quote ? (quote - p.entry) * p.qty * (p.side === "LONG" ? 1 : -1) : null;
+function CancelDialog({ p, mode, close, accept, busy }) {
+  const ref = useRef();
+  useEffect(() => {
+    ref.current.showModal();
+  }, []);
+  return (
+    <dialog ref={ref} className="position-box" onCancel={close}>
+      <h2>Hủy lệnh chờ · {mode}</h2>
+      <div className="trade-between">
+        <strong>
+          {p.symbol} · <span className={p.side}>{p.side}</span>
+        </strong>
+        <b>Limit {p.tif}</b>
+      </div>
+      {[
+        ["Giá Limit", price(p.entry)],
+        ["Đã khớp", price(p.filledQty)],
+        ["Còn chờ", price(p.qty)],
+      ].map(([k, v]) => (
+        <div key={k} className="trade-between">
+          <span>{k}</span>
+          <b>{v}</b>
+        </div>
+      ))}
+      <span>Chỉ hủy phần chưa khớp. Phần đã khớp vẫn giữ nguyên.</span>
+      <div className="trade-between">
+        <button onClick={close}>Quay lại</button>
+        <button
+          className="SHORT"
+          disabled={busy || !p.canCancel}
+          onClick={accept}
+        >
+          Xác nhận hủy
+        </button>
+      </div>
+    </dialog>
+  );
+}
 export function Ledger({ ledger, tab, change, select, serverNow }) {
   const { rows, act, quotes } = ledger;
   const busy = ledger.busy || !ledger.ready;
@@ -25,7 +63,7 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
     rows.find(
       (r) =>
         r.id === dialog.position.id &&
-        r.status === 0 &&
+        r.status === (dialog.cancelOrder ? 1 : 0) &&
         r.version === dialog.position.version,
     );
   const currentMark = current && quotes[current.symbol]?.last;
@@ -190,9 +228,7 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                     <>
                       <button
                         disabled={busy || !p.canCancel}
-                        onClick={() =>
-                          act("cancel", { id: p.id, version: p.version })
-                        }
+                        onClick={() => open({ cancelOrder: true, position: p })}
                       >
                         Hủy
                       </button>
@@ -236,7 +272,19 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
           </tbody>
         </table>
       </div>
-      {current && (
+      {current && dialog.cancelOrder && (
+        <CancelDialog
+          mode={ledger.mode}
+          p={current}
+          busy={busy}
+          close={() => open(null)}
+          accept={() => {
+            open(null);
+            act("cancel", { id: current.id, version: current.version });
+          }}
+        />
+      )}
+      {current && !dialog.cancelOrder && (
         <PositionDialog
           {...dialog}
           mark={currentMark}

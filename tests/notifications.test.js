@@ -143,8 +143,8 @@ test("10 symbols in one web group, ten durable Telegram jobs, rollback ignored",
 test("Kênh độc lập, lọc trước khi gửi và giữ lịch sử", async (t) => {
   const { db, service, calls, events } = setup(t);
   const old = service.view();
-  assert.equal(old.tgTypes.length, 5);
-  assert.equal(old.webTypes.length, 5);
+  assert.equal(old.tgTypes.length, 6);
+  assert.equal(old.webTypes.length, 6);
   service.configure({ scope: "tg", ...opts, tgTypes: ["price"] });
   service.configure({
     scope: "web",
@@ -185,6 +185,6 @@ test("Nâng cấp từ 1.13 giữ token và trạng thái, mặc định chọn 
   assert.equal(state.candles, 50);
   assert.equal(state.web, false);
   assert.equal(state.enabled, true);
-  assert.equal(state.tgTypes.length, 5);
-  assert.equal(state.webTypes.length, 5);
+  assert.equal(state.tgTypes.length, 6);
+  assert.equal(state.webTypes.length, 6);
 });

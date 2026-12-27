@@ -86,11 +86,6 @@ export function useTrading() {
       if (!writing.current) markStale(true);
       return;
     }
-    if (
-      action === "cancel" &&
-      !confirm("Hủy lệnh " + s.mode + " " + body.id + " trên Binance?")
-    )
-      return;
     seq.current++;
     writing.current = true;
     lock(true);
@@ -123,6 +118,7 @@ export function useTrading() {
   }
   return {
     ...s,
+    limits: (symbol) => api("brackets", { symbol, revision: s.revision }),
     act,
     busy,
     ...feedback,

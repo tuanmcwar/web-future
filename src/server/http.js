@@ -17,6 +17,7 @@ import {
   basisRatios,
   basisApp,
   depth,
+  ob,
   alerts,
   checkAlerts,
   clients,
@@ -143,6 +144,8 @@ const server = createServer(async (req, res) => {
       if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
       return reply(await multiVolume(coin));
     }
+    if (path === "/ob-alerts" && req.method === "GET")
+      return reply(depthView(q.get("page"), true));
     if (path === "/depth-alerts" && req.method === "GET")
       return reply(depthView(q.get("page")));
     if (path === "/alerts" && req.method === "GET")
@@ -281,6 +284,14 @@ const server = createServer(async (req, res) => {
       basisApp.configure(input.kind, input.rule);
       return reply(basisApp.view(input.kind));
     }
+    if (input.op === "obSettings") {
+      ob.configure(input.rule);
+      return reply(depthView(0, true));
+    }
+    if (input.op === "obPause") {
+      ob.pause(symbolOf(input.name), input.paused);
+      return reply(depthView(input.page, true));
+    }
     if (input.op === "depthSettings") {
       depth.configure(input.rule);
 
@@ -309,6 +320,8 @@ const server = createServer(async (req, res) => {
       if (active.size >= 50) throw Error("Tối đa 50 coin cùng lúc");
       store.add(s, x, y, t);
     } else if (!active.has(s)) throw Error("Coin đã hết hạn hoặc bị xóa");
+    else if (op === "link" || op === "unlink")
+      store.group(s, input.group, op === "link", t);
     else if (op === "move") store.move(s, x, y);
     else if (op === "renew") store.renew(s, t);
     else if (op === "remove") store.remove(s);

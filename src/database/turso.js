@@ -65,7 +65,11 @@ function memoryStore() {
         cols,
         keys,
         insert,
-        upsert: insert + " ON CONFLICT(" + keys + ") DO UPDATE SET " + update,
+        upsert:
+          insert +
+          " ON CONFLICT(" +
+          keys +
+          (update.length ? ") DO UPDATE SET " + update : ") DO NOTHING"),
         find: db.prepare("SELECT * FROM " + name + where),
         remove: "DELETE FROM " + name + where,
       };
@@ -202,6 +206,9 @@ export async function cloudStore(
         schema.real,
         schema.connection,
         schema.tradeWatch,
+        schema.obHits,
+        schema.obSettings,
+        schema.pins,
         schema.paper,
       ],
       "write",
@@ -292,6 +299,9 @@ export async function migrate(source, client) {
           [
             "user_preferences",
             "coin_tags",
+            "ob_hits",
+            "ob_settings",
+            "pins",
             "trading_demo_keys",
             "trading_real_keys",
             "trading_connection",

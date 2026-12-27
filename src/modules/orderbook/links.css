@@ -1,0 +1,60 @@
+.canvas .react-flow__viewport-portal {
+  z-index: -1;
+  pointer-events: none;
+}
+.book-hub {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  place-content: center;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  height: 85px;
+  width: 25px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 15%, var(--panel));
+}
+.basis-hub {
+  left: 0;
+  border-radius: 0 6px 6px 0;
+  color: #59bbff;
+}
+.pump-hub {
+  right: 0;
+  border-radius: 6px 0 0 6px;
+  color: #60e980;
+}
+.book-menu {
+  position: fixed;
+  z-index: 1500;
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  box-shadow: 0 8px 26px #0006;
+  border-radius: 12px;
+  width: 205px;
+}
+.book-menu strong {
+  font-size: 13px;
+  padding: 6px;
+  color: var(--muted);
+}
+.book-menu button {
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+.book-menu button:enabled:hover {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.canvas .react-flow__viewport-portal g:hover path:first-child {
+  stroke-width: 2;
+  opacity: 1;
+}

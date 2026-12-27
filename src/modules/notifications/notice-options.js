@@ -1,5 +1,6 @@
 export const titles = {
   price: "Biến động giá",
+  ob: "Order Book Basis",
   buy: "Order Book đảo chiều BUY",
   sell: "Order Book đảo chiều SELL",
   pump: "Basis Pump",
@@ -18,6 +19,7 @@ export const defaults = {
   jump: true,
   colors: {
     price: "#68bafb",
+    ob: "#69ccff",
     buy: "#4bd6aa",
     sell: "#ff7287",
     pump: "#c09bff",

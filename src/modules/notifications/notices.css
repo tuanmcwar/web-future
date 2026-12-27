@@ -227,7 +227,7 @@
 }
 @container (min-width:1000px) {
   .preferences .kind-grid {
-    grid-template-columns: 1fr 1.3fr 1.3fr 1fr 1fr;
+    grid-template-columns: repeat(3,minmax(0,1fr));
   }
 }
 .notice-stack {
