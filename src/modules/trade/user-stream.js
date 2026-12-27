@@ -67,7 +67,7 @@ export function userStream(call, mode, changed, Socket = WebSocket) {
             return;
           }
           if (event === "listenKeyExpired") return failed();
-          if (event) changed();
+          if (event) changed(event);
         }),
       );
     } catch {

@@ -42,7 +42,9 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
         <table className={tab === 2 ? "closed-positions" : ""}>
           {(!ledger.ready || (tab >= 2 && !ledger.historyReady && updated)) && (
             <caption className="trade-stale">
-              Dữ liệu lần đồng bộ trước ·{" "}
+              {ledger.ready && ledger.historyFailed
+                ? "Thiếu một phần dữ liệu · "
+                : "Dữ liệu lần đồng bộ trước · "}
               {updated
                 ? new Date(updated).toLocaleTimeString("vi-VN", {
                     timeZone: "Asia/Ho_Chi_Minh",
@@ -142,12 +144,15 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                   {
                     [
                       waiting ? waiting + " Limit chờ khớp" : "Đang mở",
-                      "Chờ khớp",
-                      p.label
-                        ? p.label
-                        : p.reason === "manual"
-                          ? "Đã đóng"
-                          : p.reason?.toUpperCase(),
+                      (p.filledQty > 0 ? "Khớp một phần" : "Chờ khớp") +
+                        (p.tif === "GTC" ? " · GTC" : ""),
+                      p.stale
+                        ? "Dữ liệu cũ"
+                        : p.label
+                          ? p.label
+                          : p.reason === "manual"
+                            ? "Đã đóng"
+                            : p.reason?.toUpperCase(),
                       "Đã hủy",
                     ][p.status]
                   }

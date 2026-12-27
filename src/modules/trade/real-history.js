@@ -61,23 +61,74 @@ export function cycles(symbol, current, trades, income) {
   }
   return result;
 }
-export async function history(call, positions, now) {
+
+// Split full windows instead of silently treating a truncated ledger as complete.
+async function records(call, path, params, depth = 0) {
+  const data = await call(path, params);
+  if (!Array.isArray(data)) throw Error("Phản hồi không hợp lệ");
+  if (data.length < params.limit) return data;
+  if (depth >= 3 || params.endTime <= params.startTime)
+    throw Error("Quá nhiều bản ghi");
+  const mid = Math.floor((params.startTime + params.endTime) / 2);
+  const left = await records(
+    call,
+    path,
+    { ...params, endTime: mid },
+    depth + 1,
+  );
+  const right = await records(
+    call,
+    path,
+    { ...params, startTime: mid + 1 },
+    depth + 1,
+  );
+  return left.concat(right);
+}
+
+export async function history(call, positions, now, previous = []) {
   const window = { startTime: now - 6 * 86400000, endTime: now, limit: 1000 };
-  const income = await call("v1/income", window);
-  if (!Array.isArray(income) || income.length >= 1000)
-    throw Error("Lịch sử quá dài.");
+  const errors = [];
+  const describe = (e) =>
+    Number.isInteger(e.code)
+      ? "Binance " + e.code
+      : e.message === "Quá nhiều bản ghi"
+        ? e.message
+        : "lỗi kết nối hoặc phản hồi";
+  let income = [];
+  try {
+    income = await records(call, "v1/income", window);
+  } catch (e) {
+    errors.push("Thu nhập · " + describe(e));
+  }
+  const incomeMissing = !!errors.length;
   const symbols = [
     ...new Set(
-      [...positions, ...income]
+      [...positions, ...income, ...(incomeMissing ? previous : [])]
         .map((x) => x.symbol)
-        .filter((x) => x?.endsWith("USDT")),
+        .filter(
+          (x) => typeof x === "string" && x.length > 4 && x.endsWith("USDT"),
+        ),
     ),
   ];
   const rows = [];
   for (const symbol of symbols.slice(0, 12)) {
-    const fills = await call("v1/userTrades", { ...window, symbol });
-    if (!Array.isArray(fills) || fills.length >= 1000)
-      throw Error("Quá nhiều lượt khớp.");
+    let fills;
+    try {
+      fills = await records(call, "v1/userTrades", { ...window, symbol });
+    } catch (e) {
+      errors.push(symbol + " · " + describe(e));
+      rows.push(
+        ...previous
+          .filter(
+            (x) =>
+              x.symbol === symbol &&
+              x.status === 2 &&
+              x.filledAt >= window.startTime,
+          )
+          .map((x) => ({ ...x, stale: true })),
+      );
+      continue;
+    }
     for (const t of fills)
       rows.push({
         fill: true,
@@ -101,5 +152,7 @@ export async function history(call, positions, now) {
       ),
     );
   }
-  return rows.sort((a, b) => b.filledAt - a.filledAt);
+  if (incomeMissing)
+    for (const row of rows) if (!row.fill && !row.stale) row.funding = null;
+  return { rows: rows.sort((a, b) => b.filledAt - a.filledAt), errors };
 }

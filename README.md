@@ -1,4 +1,12 @@
-# Future 4.0.0-beta.13
+# Future 4.0.0-beta.14
+
+## Limit GTC và lịch sử giao dịch
+
+- Cả DEMO và REAL dùng Limit GTC cho giá nhập tay hoặc giá đóng M15. Lệnh chưa khớp nằm trong Lệnh chờ. Hủy chỉ áp dụng cho phần chưa khớp. Market giữ nguyên.
+- Máy chủ lưu kế hoạch vào SQLite hoặc Turso trước khi gửi Entry. Không cần mở tab Trade hay bật Telegram. Máy chủ kiểm tra khi có sự kiện khớp và định kỳ khoảng 5 giây. Khi khởi động lại, máy chủ đối soát theo mã lệnh, không gửi lại Entry.
+- **TP/SL được gửi sau khi xác nhận khớp và kiểm tra vị thế.** Khi máy chủ dừng hoặc Binance mất kết nối, Entry trên sàn vẫn có thể khớp mà chưa có bảo vệ. Theo dõi trên Binance, nhất là khi cập nhật web. Nếu không xác nhận được một lệnh bảo vệ, web tra cứu mã lệnh và không tự gửi lại.
+- Khi khớp từng phần, TP/SL Market đóng toàn bộ theo mức tính từ lần khớp đầu tiên được xác nhận. TP/SL Limit bảo vệ thêm phần tăng theo giá khớp trung bình lúc đó. Nếu tự đóng hoặc một mức bảo vệ khớp khi Entry còn chờ, phần Entry còn lại có thể mở lại vị thế. Hãy hủy phần chờ trước khi đóng và đối soát trước khi đổi tài khoản.
+- Lịch sử tải riêng theo từng mã. Nếu có lỗi, mở Lịch sử lệnh hoặc Lịch sử vị thế để xem thông báo. Web giữ những mã đã tải, ghi chú dữ liệu cũ và thử lại sau khoảng 30 giây khi đang xem Trade.
 
 ## Multi-Assets và Single Asset
 
@@ -45,10 +53,10 @@ Dùng HTTPS khi triển khai công khai. Dùng khóa riêng có giới hạn IP,
 - Tab Trade lấy nến, số dư, lệnh, vị thế, lịch sử, phí và Funding từ môi trường đang chọn. Biểu đồ mặc định M15. Entry có giá đóng M15 trước lúc chọn coin, nhập giá và Market.
 - Cài đặt Telegram Trading áp dụng cho cả hai môi trường. Tin có tên môi trường. Bật trước khi đặt lệnh để theo dõi TP/SL do web tạo. Máy chủ kiểm tra lần lượt các lệnh bảo vệ của tài khoản đang chọn. Khi chuyển tài khoản, kiểm tra thông báo của tài khoản cũ tạm dừng cho đến khi chọn lại đúng khóa. Nếu API gián đoạn, cần đối chiếu trực tiếp trên Binance.
 - Trước khi vào lệnh, web có thể đổi chế độ ký quỹ và đòn bẩy của mã trên sàn. Thay đổi này có thể còn hiệu lực kể cả khi Entry thất bại. Không mở chồng vị thế cùng mã. Khối lượng làm tròn xuống theo bước sàn, giá làm tròn theo tick. Giá Market thực tế có thể khác giá xem trước.
-- Entry Market hoặc Limit FOK. FOK phải khớp hết ngay hoặc bị hủy, kể cả khi dùng giá đóng M15. Không có Entry Limit treo GTC do web tạo. Lệnh chờ cho hủy Limit thường không có cờ reduceOnly. Web không tự hủy lệnh ngoài khi đóng.
+- Entry Market hoặc Limit GTC. Lệnh chờ cho hủy Limit thường không có cờ reduceOnly. Web không tự hủy lệnh ngoài khi đóng.
 - **Entry và bảo vệ là các yêu cầu riêng.** Khi nhận được kết quả khớp, web gửi SL rồi TP theo giá khớp trung bình. Cả hai kích hoạt theo Mark Price. Market dùng closePosition. Limit dùng reduceOnly với giá đặt bằng mức kích hoạt, có thể không khớp. Lỗi mạng, dừng máy chủ hoặc sàn từ chối có thể khiến vị thế thiếu bảo vệ. Kiểm tra ngay trên Binance. Nếu chưa rõ kết quả, không gửi lại trước khi kiểm tra.
 - Đóng tay gửi Market reduceOnly. Sửa TP/SL tạo cặp mới trước khi hủy cặp cũ do web tạo. Nếu lỗi có thể còn lệnh trùng. Sau khi tự khớp một nhánh, kiểm tra và hủy nhánh còn lại trên sàn trước khi mở lại. Web đọc cả lệnh điều kiện ngoài web có chiều đóng phù hợp, closePosition hoặc reduceOnly và ước tính TP từ lệnh Limit giảm vị thế có giá có lợi so với Entry. Kiểm tra mức và khối lượng trực tiếp trên sàn, nhất là khi lệnh đã kích hoạt hoặc có nhiều mức. Lệnh ngoài web cần sửa trên Binance. Phiên REAL có thể đóng cả vị thế trên tài khoản được mở ngoài web.
-- Khi đang xem, giao diện hỏi máy chủ mỗi 6 giây. WebSocket riêng báo thay đổi để máy chủ tải lại dữ liệu. Khi không có sự kiện, máy chủ tái dùng dữ liệu tối đa 25 giây (12 giây khi mất WebSocket). Khi mất đồng bộ, chart và mã đang chọn được giữ lại, giao dịch tạm dừng. Khi gặp -1003, Trade giãn yêu cầu theo giới hạn Binance và không tự gửi lại lệnh. Lịch sử lấy tối đa 6 ngày, 12 mã có vị thế hoặc phát sinh thu nhập, dưới 1.000 bản ghi thu nhập và dưới 1.000 lượt khớp mỗi mã. Lịch sử lệnh hiện từng lượt khớp. Lịch sử vị thế ghép từ khi mở đến khi khối lượng về 0, kể cả nhiều lần đóng. Đảo chiều trong một lần khớp hoặc thiếu phần mở có thể làm thiếu vị thế trong lịch sử.
+- Khi đang xem, giao diện hỏi máy chủ mỗi 6 giây. WebSocket riêng báo thay đổi để máy chủ tải lại dữ liệu. Khi không có sự kiện, máy chủ tái dùng dữ liệu tối đa 25 giây (12 giây khi mất WebSocket). Khi mất đồng bộ, chart và mã đang chọn được giữ lại, giao dịch tạm dừng. Khi gặp -1003, Trade giãn yêu cầu theo giới hạn Binance và không tự gửi lại lệnh. Lịch sử lấy tối đa 6 ngày, 12 mã có vị thế hoặc phát sinh thu nhập, tự chia khoảng thời gian nếu một lượt trả về đủ 1.000 bản ghi, tối đa 8 khoảng con cho mỗi truy vấn. Lịch sử lệnh hiện từng lượt khớp. Lịch sử vị thế ghép từ khi mở đến khi khối lượng về 0, kể cả nhiều lần đóng. Đảo chiều trong một lần khớp hoặc thiếu phần mở có thể làm thiếu vị thế trong lịch sử.
 - Cột Funding & Phí hiển thị Funding có dấu và phí vào khi còn mở. Khi đóng hết, **PnL Tổng = PnL thực hiện + Funding nhận − Funding trả − phí tất cả lượt vào và ra** của vị thế đó. Dấu — nếu thiếu dữ liệu hoặc phí ngoài USDT. Số liệu có thể thay đổi khi Binance cập nhật. Đối chiếu trực tiếp với sàn.
 
 

@@ -1,3 +1,4 @@
+import { gtcQueue } from "./gtc.js";
 import { accountSummary } from "./asset-mode.js";
 import { tradeEvents } from "./trade-events.js";
 import { createHash, randomUUID } from "node:crypto";
@@ -69,7 +70,11 @@ async function snapshot(call, multi) {
         ? +x.initialMargin
         : (+x.price * (+x.origQty - +x.executedQty)) / +conf.leverage,
       pnl: active ? +x.unRealizedProfit : null,
-      canCancel: !active && x.reduceOnly === false && x.type === "LIMIT",
+      canCancel:
+        !active &&
+        (x.reduceOnly === false || x.reduceOnly === "false") &&
+        x.type === "LIMIT",
+      ...(!active ? { tif: x.timeInForce, filledQty: +x.executedQty } : {}),
     };
     if (active) Object.assign(p, protectionStatus(p, algos, orders));
     p.version = [
@@ -106,6 +111,7 @@ export async function execute(
   config,
   valid,
   record = () => {},
+  queue,
 ) {
   // A notification failure must never interrupt protection or trigger an order retry.
   function event(data) {
@@ -182,7 +188,8 @@ export async function execute(
   );
   check(coin);
   const filter = (k) => coin.filters.find((x) => x.filterType === k);
-  const tick = filter("PRICE_FILTER").tickSize;
+  const tick = filter("PRICE_FILTER")?.tickSize;
+  check(+tick > 0, "Thiếu bước giá Binance.");
   const side = action === "place" ? input.side : p.side;
   check(["LONG", "SHORT"].includes(side));
   const levels = (entry) =>
@@ -247,6 +254,7 @@ export async function execute(
     "Vượt giới hạn lệnh hoặc ký quỹ.",
   );
   const market = input.type === "Market";
+  if (!market) check(queue, "Thiếu dịch vụ theo dõi Limit GTC.");
   check(
     (market || input.type === "Limit") &&
       ["ISOLATED", "CROSS"].includes(input.marginMode),
@@ -261,6 +269,10 @@ export async function execute(
   const order = plan(side, px, { ...input, tp: input.tpPct, sl: input.slPct });
   check(order);
   const lot = filter(market ? "MARKET_LOT_SIZE" : "LOT_SIZE");
+  check(
+    lot && (+lot.stepSize > 0 || +filter("LOT_SIZE")?.stepSize > 0),
+    "Thiếu bước khối lượng Binance.",
+  );
   const quantity = quantize(
     order.qty,
     +lot.stepSize ? lot.stepSize : filter("LOT_SIZE").stepSize,
@@ -284,16 +296,33 @@ export async function execute(
   check(valid(), "Phiên hoặc tài khoản đã thay đổi.");
   const leverage = await send("leverage", { leverage: input.leverage });
   check(+leverage.leverage === input.leverage && valid());
-  const res = await send("order", {
+  const id = "fw-e-" + uid();
+  const params = {
+    symbol,
     side: side === "LONG" ? "BUY" : "SELL",
     type: market ? "MARKET" : "LIMIT",
     quantity,
     newOrderRespType: "RESULT",
-    newClientOrderId: "fw-e-" + uid(),
-    ...(market ? {} : { price: quantize(px, tick, true), timeInForce: "FOK" }),
-  });
-  if (res.status === "EXPIRED" && +res.executedQty === 0)
-    throw Error("Limit FOK không khớp, Binance đã hủy.");
+    newClientOrderId: id,
+  };
+  if (!market) {
+    return queue(
+      {
+        id,
+        symbol,
+        side,
+        quantity,
+        tick,
+        tpPct: input.tpPct,
+        slPct: input.slPct,
+        tpType: input.tpType,
+        slType: input.slType,
+      },
+      { ...params, price: quantize(px, tick, true), timeInForce: "GTC" },
+      valid,
+    );
+  }
+  const res = await send("order", params);
   check(
     +res.executedQty > 0 && +res.avgPrice > 0,
     "Chưa xác nhận khớp. Kiểm tra vị thế và TP/SL ngay trên Binance.",
@@ -325,6 +354,8 @@ export function tradingDesk(
   notices,
 ) {
   const events = tradeEvents(store, options, notices);
+  const queue = gtcQueue(store, events.record);
+  let maintenance;
   const account = connection(store, env);
   let current,
     writing = false;
@@ -347,11 +378,23 @@ export function tradingDesk(
       };
       const g = current;
       if (connect === exchange)
-        g.stream = userStream(g.call, mode, () => {
+        g.stream = userStream(g.call, mode, (type) => {
           g.generation++;
+          if (type === "ORDER_TRADE_UPDATE" && g === current && !writing)
+            void monitor(g).catch(() => {
+              g.gtcWarning = "Chưa kiểm tra được Limit GTC.";
+            });
         });
     }
     return current;
+  }
+  function monitor(g) {
+    if (writing || maintenance || !queue.pending(g).length)
+      return maintenance || Promise.resolve();
+    maintenance = queue.tick(g).finally(() => {
+      maintenance = null;
+    });
+    return maintenance;
   }
   async function verify(call) {
     // Account Information V3 reports balances, not trading permissions.
@@ -416,29 +459,35 @@ export function tradingDesk(
         const data = await g.pending;
         check(valid() && g === current && !writing && nonce === g.nonce);
         g.cached = { at: Date.now(), data, generation };
-        const key = data.rows.map((x) => x.version).join(",");
+      }
+      const data = g.cached.data;
+      const key = data.rows.map((x) => x.version).join(",");
 
-        if (
-          !g.loading &&
-          (key !== g.key || Date.now() - (g.historyAt || 0) > 120000)
-        ) {
-          g.loading = true;
-          g.key = key;
-          g.historyAt = Date.now();
-          history(g.call, data.positions, Date.now())
-            .then((rows) => {
-              g.past = rows;
-              g.pastAt = Date.now();
-              g.pastKey = key;
-              g.historyFailed = false;
-            })
-            .catch(() => {
-              g.historyFailed = true;
-            })
-            .finally(() => {
-              g.loading = false;
-            });
-        }
+      if (
+        !g.loading &&
+        (key !== g.key ||
+          Date.now() - (g.historyAt || 0) > (g.historyFailed ? 30000 : 120000))
+      ) {
+        g.loading = true;
+        g.historyFailed = false;
+        g.historyError = "";
+        g.key = key;
+        g.historyAt = Date.now();
+        history(g.call, data.positions, Date.now(), g.past)
+          .then(({ rows, errors }) => {
+            g.past = rows;
+            g.pastAt = Date.now();
+            g.pastKey = key;
+            g.historyFailed = errors.length > 0;
+            g.historyError = errors.slice(0, 3).join(" · ");
+          })
+          .catch(() => {
+            g.historyFailed = true;
+            g.historyError = "Dữ liệu lịch sử chưa hợp lệ.";
+          })
+          .finally(() => {
+            g.loading = false;
+          });
       }
       check(valid() && g === current && !writing);
       if (g.call.limited?.())
@@ -476,6 +525,7 @@ export function tradingDesk(
         nonce: g.nonce,
         warning: [
           g.warning,
+          g.gtcWarning,
           ...rows
             .filter((p) => p.missing)
             .map((p) => p.symbol + " · " + p.protectionWarning),
@@ -491,12 +541,15 @@ export function tradingDesk(
           .join(" "),
         historyReady: !!g.past && !g.historyFailed && g.pastKey === g.key,
         historyFailed: !!g.historyFailed,
+        historyError: g.historyError,
         snapshotAt: g.cached.at,
         historyAt: g.pastAt,
       };
     }
     writing = true;
     try {
+      if (maintenance) await maintenance;
+      check(valid(), "Phiên đã thay đổi.");
       if (["save", "check", "remove"].includes(cmd)) {
         const { mode, revision } = input;
         check(
@@ -511,6 +564,23 @@ export function tradingDesk(
           await snapshot(call, multi);
           check(valid(), "Phiên đã hết hạn.");
           if (cmd === "check") return { ...account.status(), multi };
+        }
+        if (
+          account.selected().mode &&
+          store.db
+            .prepare(
+              "SELECT 1 FROM trading_watch WHERE user_id=? AND id LIKE 'fw-e-%' LIMIT 1",
+            )
+            .get(store.userId)
+        ) {
+          const g = active();
+          if (queue.pending(g).length) {
+            await queue.tick(g);
+            check(
+              !queue.pending(g).length,
+              "Còn Limit GTC đang theo dõi. Hãy chờ khớp hoặc hủy phần chờ trước khi đổi tài khoản.",
+            );
+          }
         }
         const result = account.commit(mode, pair);
         current?.stream?.stop();
@@ -534,31 +604,61 @@ export function tradingDesk(
         throw Error("Chế độ tài sản đã thay đổi. Xem lại lệnh trước khi gửi.");
       }
       const state = await snapshot(g.call, multi);
+      if (["place", "edit"].includes(cmd)) {
+        const sym = cmd === "place" ? input.symbol : input.id;
+        check(
+          !queue.pending(g).some((j) => j.symbol === sym),
+          "Còn Limit GTC đang theo dõi. Chờ đối soát hoặc hủy phần chờ trước khi thao tác.",
+        );
+      }
+      if (cmd === "close")
+        check(
+          !state.orders.some(
+            (x) =>
+              x.symbol === input.id && x.clientOrderId?.startsWith("fw-e-"),
+          ),
+          "Hủy phần Limit còn chờ trước khi đóng để tránh mở lại vị thế.",
+        );
+      let result;
       try {
-        await execute(
+        result = await execute(
           g.call,
           input,
           state,
           { ...defaults, ...options.read().values.tradeDefaults },
           fresh,
           (event) => events.record(g, event),
+          (job, params, valid) => queue.submit(g, job, params, valid),
         );
+        if (cmd === "cancel" && queue.pending(g).length) await queue.tick(g);
         g.warning = "";
       } catch (e) {
-        g.warning =
-          e.message +
-          " Kiểm tra vị thế và lệnh điều kiện trên Binance trước khi tiếp tục.";
-        throw Error(g.warning);
+        if (
+          cmd === "place" &&
+          input.type === "Limit" &&
+          queue.pending(g).some((x) => x.symbol === input.symbol)
+        ) {
+          g.gtcWarning = e.message;
+        } else
+          g.warning = /ĐÃ KHỚP|chưa xác nhận|không rõ kết quả/i.test(e.message)
+            ? e.message
+            : "";
+        throw e;
       } finally {
         g.cached = null;
         g.historyAt = 0;
       }
-      return { ok: true };
+      return { ok: true, ...result };
     } finally {
       writing = false;
     }
   };
-  handle.tick = () =>
-    events.tick(() => (!writing && account.selected().mode ? active() : null));
+  handle.tick = async () => {
+    const selected = () =>
+      !writing && account.selected().mode ? active() : null;
+    const g = selected();
+    if (g) await monitor(g);
+    await events.tick(selected);
+  };
   return handle;
 }

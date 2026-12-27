@@ -38,13 +38,16 @@ function Preview({ real, p, cancel, accept }) {
       {real ? (
         <p className="SHORT">
           {p.type === "Limit"
-            ? "Limit FOK phải khớp toàn bộ ngay hoặc hủy."
+            ? "Limit GTC chờ đến khi khớp hoặc bị hủy. Giữ máy chủ hoạt động để gửi TP/SL khi khớp."
             : "Market có thể trượt giá."}{" "}
           Số lượng làm tròn xuống theo sàn. SL và TP gửi riêng sau khi khớp, có
           thể thất bại. Kiểm tra trực tiếp Binance.
         </p>
       ) : (
-        <p>Binance Demo · Tiền ảo · Limit FOK hoặc Market.</p>
+        <p>
+          Binance Demo ·{" "}
+          {p.type === "Limit" ? "Limit GTC · TP/SL gửi khi khớp." : "Market"}
+        </p>
       )}
       <div className="trade-between">
         <button onClick={cancel}>Quay lại</button>
@@ -236,7 +239,12 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
         ))}
         <button onClick={openSettings}>⚙　Cài đặt Trading</button>
       </section>
-      <TradeNotices ledger={ledger} chartError={error} symbol={symbol} />
+      <TradeNotices
+        ledger={ledger}
+        tab={tab}
+        chartError={error}
+        symbol={symbol}
+      />
       <div className="trade-grid">
         <section
           className={"trade-card trade-chart" + (full ? " enlarged" : "")}

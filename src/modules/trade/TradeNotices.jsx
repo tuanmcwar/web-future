@@ -30,7 +30,7 @@ function Notice({ kind, title, message, delay = 0 }) {
     </div>
   );
 }
-export function TradeNotices({ ledger: l, chartError, symbol }) {
+export function TradeNotices({ ledger: l, chartError, symbol, tab }) {
   const items = [];
   const add = (kind, title, message, delay = 0, id = "") =>
     items.push(
@@ -63,12 +63,12 @@ export function TradeNotices({ ledger: l, chartError, symbol }) {
     );
   if (l.ready && l.warning && !l.info?.includes(l.warning))
     add("critical", "Kiểm tra lệnh trên Binance", l.warning);
-  if (l.ready && !l.historyReady)
+  if (tab >= 2 && l.ready && !l.historyReady)
     add(
       "info",
       "Lịch sử giao dịch",
       l.historyFailed
-        ? "Chưa cập nhật được lịch sử. Vui lòng kiểm tra trên Binance."
+        ? (l.historyError || "Thiếu dữ liệu.") + " Đang tự thử lại."
         : "Đang tải lịch sử từ Binance.",
       l.historyFailed ? 0 : 12000,
     );

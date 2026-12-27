@@ -6,7 +6,12 @@ import { tradingDesk, execute } from "../src/modules/trade/real.js";
 import { exchange } from "../src/modules/trade/real-api.js";
 import { cycles } from "../src/modules/trade/real-history.js";
 import { defaults } from "../src/modules/trade/model.js";
-import { columns, total, positionTime, holdingTime } from "../src/modules/trade/columns.js";
+import {
+  columns,
+  total,
+  positionTime,
+  holdingTime,
+} from "../src/modules/trade/columns.js";
 
 const symbol = "BTCUSDT",
   credentials = { key: "k".repeat(32), secret: "s".repeat(32) };
@@ -289,18 +294,13 @@ test("REST REAL giữ nguyên ID dài, không thử lại khi mất phản hồi
   );
   assert.equal(count, 2);
 });
-test("Limit REAL FOK hết hạn không tạo bảo vệ mồ côi", async () => {
-  const { call, writes } = fake();
-  const expired = async (path, args, method) => {
-    const res = await call(path, args, method);
-    if (path === "v1/order") return { status: "EXPIRED", executedQty: "0" };
-    return res;
-  };
-  await assert.rejects(
-    execute(expired, { ...order, type: "Limit" }, empty, defaults, ok),
-    /FOK/,
-  );
-  assert.equal(writes.at(-1)[1].timeInForce, "FOK");
+test("Limit GTC hết hạn không tạo bảo vệ mồ côi", async (t) => {
+  const { desk, place, writes } = await gtcFixture(t, {
+    status: "EXPIRED",
+    executedQty: "0",
+  });
+  await assert.rejects(place(), /GTC/);
+  assert.equal(writes.at(-1)[1].timeInForce, "GTC");
   assert.ok(!writes.some(([path]) => path === "v1/algoOrder"));
 });
 test("Chỉ hủy bảo vệ cũ sau khi xác nhận cả hai mức mới", async () => {
@@ -592,4 +592,157 @@ test("Giờ Việt Nam và thời lượng vị thế không giới hạn ở 24
   assert.equal(positionTime(null), "—");
   assert.equal(holdingTime(null, end), null);
   assert.equal(holdingTime(end, start), null);
+});
+
+async function gtcFixture(t, fill = { status: "NEW", executedQty: "0" }) {
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c);
+  const { call, writes } = fake();
+  const connect =
+    () =>
+    async (path, params = {}, method = "GET") => {
+      if (path === "v1/order") {
+        if (method === "POST") writes.push([path, params, method]);
+        return {
+          symbol,
+          side: "SELL",
+          orderId: 15,
+          avgPrice: "94000",
+          ...fill,
+        };
+      }
+      if (path === "v3/positionRisk" && +fill.executedQty && writes.length)
+        return [
+          {
+            symbol,
+            positionSide: "BOTH",
+            positionAmt: -fill.executedQty,
+            entryPrice: "94000",
+          },
+        ];
+      return call(path, params, method);
+    };
+  const restart = () =>
+    tradingDesk(
+      store,
+      { read: () => ({ values: {} }) },
+      { TRADING_MASTER_KEY: "ab".repeat(32) },
+      connect,
+    );
+  const desk = restart();
+  await desk(
+    { ...credentials, action: "save", mode: "REAL", revision: "" },
+    ok,
+  );
+  const { nonce, revision } = await desk({ action: "book" }, ok);
+  return {
+    desk,
+    fill,
+    restart,
+    writes,
+    store,
+    place: () =>
+      desk({ ...order, mode: "REAL", revision, nonce, type: "Limit" }, ok),
+  };
+}
+test("GTC chờ, khởi động lại, khớp từng phần, không gửi lại Entry hay SL", async (t) => {
+  const { place, restart, fill, writes, store } = await gtcFixture(t);
+  assert.equal((await place()).status, 1);
+  const current = restart();
+  const sent = () =>
+    writes.filter(([path]) => path === "v1/algoOrder").map((x) => x[1]);
+  await current.tick();
+  assert.equal(sent().length, 0);
+  Object.assign(fill, { status: "PARTIALLY_FILLED", executedQty: "0.001" });
+  await Promise.all([current.tick(), current.tick()]);
+  assert.deepEqual(
+    sent().map((x) => x.type),
+    ["STOP_MARKET", "TAKE_PROFIT"],
+  );
+  assert.equal(sent()[0].closePosition, "true");
+  assert.equal(sent()[1].quantity, "0.001");
+  Object.assign(fill, { status: "FILLED", executedQty: "0.002" });
+  await restart().tick();
+  await current.tick();
+  assert.deepEqual(
+    sent().map((x) => x.type),
+    ["STOP_MARKET", "TAKE_PROFIT", "TAKE_PROFIT"],
+  );
+  assert.equal(sent()[2].quantity, "0.001");
+  assert.equal(writes.filter((x) => x[0] === "v1/order").length, 1);
+  assert.equal(
+    store.db.prepare("SELECT count(*) AS n FROM trading_watch").get().n,
+    0,
+  );
+});
+test("GTC hủy trước khi khớp không tạo TP/SL", async (t) => {
+  const { place, desk, fill, writes } = await gtcFixture(t);
+  await place();
+  fill.status = "CANCELED";
+  await desk.tick();
+  assert.ok(!writes.some((x) => x[0] === "v1/algoOrder"));
+});
+test("GTC khớp ngay dùng giá trung bình của sàn", async (t) => {
+  const { place, writes } = await gtcFixture(t, {
+    status: "FILLED",
+    executedQty: "0.002",
+  });
+  assert.equal((await place()).status, 0);
+  assert.deepEqual(
+    writes.filter((x) => x[0] === "v1/algoOrder").map((x) => x[1].triggerPrice),
+    ["103400.00", "89300.00"],
+  );
+});
+test("Mất phản hồi của SL chỉ tra cứu mã, không gửi trùng", async (t) => {
+  const { gtcQueue } = await import("../src/modules/trade/gtc.js");
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c);
+  let sent = [],
+    legId;
+  const fill = {
+    symbol,
+    status: "FILLED",
+    side: "SELL",
+    executedQty: "0.002",
+    avgPrice: "94000",
+    orderId: 5,
+  };
+  const g = {
+    account: "fixture",
+    call: async (path, params, method) => {
+      if (method === "POST") sent.push(params.type);
+      if (path === "v1/order") return fill;
+      if (path === "v3/positionRisk")
+        return [
+          {
+            symbol,
+            positionSide: "BOTH",
+            positionAmt: "-0.002",
+            entryPrice: 94000,
+          },
+        ];
+      if (params.type === "STOP_MARKET") {
+        legId = params.clientAlgoId;
+        throw Error("timeout");
+      }
+      if (!method) assert.equal(params.clientAlgoId, legId);
+      return { algoId: 7, algoStatus: "NEW" };
+    },
+  };
+  const q = gtcQueue(store, () => {});
+  await assert.rejects(
+    q.submit(
+      g,
+      { ...order, id: "fw-e-test", tick: "0.10", quantity: "0.002" },
+      { type: "LIMIT" },
+      ok,
+    ),
+    /TP\/SL/,
+  );
+  const resumed = gtcQueue(store, () => {});
+  await resumed.tick(g);
+  assert.deepEqual(sent, ["LIMIT", "STOP_MARKET", "TAKE_PROFIT"]);
+  assert.equal(resumed.pending(g).length, 0);
 });

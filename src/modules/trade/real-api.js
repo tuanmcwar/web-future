@@ -99,6 +99,24 @@ export function exchange({ key, secret }, mode, send = fetch) {
     if (!response.ok || !data || data.code < 0) {
       if (data?.code === -1021) at = 0;
       const code = Number.isInteger(data?.code) ? data.code : response.status;
+      if (code === -5021)
+        throw Object.assign(
+          Error(
+            "Binance -5021 · FOK không thể khớp toàn bộ ngay, lệnh đã bị từ chối.",
+          ),
+          { code },
+        );
+      if (code !== -2015)
+        throw Object.assign(
+          Error(
+            "Binance " +
+              mode +
+              " " +
+              code +
+              " · Yêu cầu không thành công. Kiểm tra trạng thái trên Binance.",
+          ),
+          { code },
+        );
       throw Object.assign(
         Error(
           "Binance " +

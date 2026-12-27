@@ -8,7 +8,7 @@ export function tradeEvents({ db, userId }, options, notices) {
     ...options.read().values.tradeDefaults,
   });
   const pending = db.prepare(
-    "SELECT id,body FROM trading_watch WHERE user_id=? AND account=? ORDER BY rowid",
+    "SELECT id,body FROM trading_watch WHERE user_id=? AND account=? AND id NOT LIKE 'fw-e-%' ORDER BY rowid",
   );
   const remove = db.prepare(
     "DELETE FROM trading_watch WHERE user_id=? AND id=?",

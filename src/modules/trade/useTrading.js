@@ -96,17 +96,25 @@ export function useTrading() {
     lock(true);
     report({});
     try {
-      await api(action, {
+      const result = await api(action, {
         ...body,
         mode: s.mode,
         revision: s.revision,
         nonce: s.nonce,
         confirm: s.mode,
       });
-      if (s.mode === "DEMO") notify("Binance DEMO đã xác nhận thao tác.", true);
-      return { status: 0 };
+      if (result.status === 1)
+        notify(
+          result.partial
+            ? "Đã khớp một phần. Phần còn lại đang chờ GTC."
+            : "Đã đặt Limit GTC. Xem trong Lệnh chờ.",
+          true,
+        );
+      else if (s.mode === "DEMO")
+        notify("Binance DEMO đã xác nhận thao tác.", true);
+      return { status: result.status ?? 0 };
     } catch (e) {
-      notify(e.message + " Kiểm tra Binance trước khi thử lại.");
+      notify(e.message);
     } finally {
       await poll();
       writing.current = false;
