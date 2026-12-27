@@ -82,7 +82,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     [armed, arm] = useState(false);
 
   const [saved] = useOption("tradeDefaults", defaults);
-  const { multi, unit, availableUSDT, estimated } = ledger.summary;
+  const { multi, unit, availableUSDT } = ledger.summary;
   const config = {
     ...defaults,
     ...saved,
@@ -228,13 +228,9 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
           Bảng bên dưới chỉ hiển thị hợp đồng USDT.
         </p>
       )}
-      {real && (
+      {real && ledger.error && (
         <p className="SHORT" role="alert">
-          REAL · TIỀN THẬT ·{" "}
-          {ledger.error ||
-            (ready
-              ? "Limit FOK hoặc Market. SL/TP gửi sau khi khớp."
-              : "Đang kiểm tra tài khoản…")}
+          {ledger.error}
         </p>
       )}
       <div className="trade-grid">
@@ -288,15 +284,6 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
               {form.marginMode}　×{form.leverage}
             </b>
           </div>
-          {multi && (
-            <div className="multi-info">
-              Multi-Assets · Chỉ CROSS
-              <span>
-                Khả dụng {estimated ? "≈ " : ""}
-                {money(availableUSDT)} USDT
-              </span>
-            </div>
-          )}
           <div className="trade-side">
             {["LONG", "SHORT"].map((s) => (
               <button
@@ -366,14 +353,8 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
       {active.some((p) => !quotes[p.symbol]) && (
         <p>Đang chờ cập nhật giá Binance cho một số lệnh.</p>
       )}
-      {ready && (
-        <p>
-          Lịch sử lệnh theo lượt khớp. Đối soát tối đa 6 ngày, 12 cặp.{" "}
-          {ledger.historyReady
-            ? "Dấu — khi thiếu dữ liệu."
-            : "Lịch sử chưa sẵn sàng."}{" "}
-          Kiểm tra lệnh điều kiện còn lại trên Binance sau khi thoát.
-        </p>
+      {ready && !ledger.historyReady && (
+        <p role="status">Lịch sử chưa sẵn sàng.</p>
       )}
       <Ledger {...{ ledger, tab, change, select, serverNow }} />
       {preview && (

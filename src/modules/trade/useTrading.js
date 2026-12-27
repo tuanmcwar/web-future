@@ -61,7 +61,7 @@ export function useTrading() {
         nonce: s.nonce,
         confirm: s.mode,
       });
-      report("Binance " + s.mode + " đã xác nhận thao tác.");
+      if (s.mode === "DEMO") report("Binance DEMO đã xác nhận thao tác.");
       return { status: 0 };
     } catch (e) {
       report(e.message + " Kiểm tra Binance trước khi thử lại.");
