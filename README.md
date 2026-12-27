@@ -1,8 +1,12 @@
-# Future 4.0.0-beta.8
+# Future 4.0.0-beta.9
 
-## Sửa lỗi kiểm tra tài khoản Binance
+## Multi-Assets và Single Asset
 
-Bản beta.8 kiểm tra canTrade và chế độ tài khoản qua GET /fapi/v1/accountConfig. Số dư vẫn đọc từ GET /fapi/v3/account. Web thông báo riêng khi gặp Hedge Mode, Multi-Assets, tài khoản bị hạn chế hoặc dữ liệu thiếu. Không tự thay đổi chế độ trên sàn.
+- DEMO và REAL tự nhận chế độ tài sản của tài khoản Binance. Web không thay đổi chế độ này. Tài khoản cần dùng One-way. Web chỉ quản lý hợp đồng vĩnh cửu USDT.
+- Multi-Assets hiển thị tổng số dư, số dư khả dụng, ký quỹ và PnL mở của toàn tài khoản theo USD. Lệnh mới dùng CROSS. Nếu chưa xác minh được CROSS cho cặp đang chọn, web sẽ chặn mở lệnh.
+- Phiếu lệnh và giới hạn vẫn theo USDT. Web ước tính số khả dụng theo chỉ số USDTUSD của Binance. Khi thiếu chỉ số, web dùng số khả dụng do Binance trả về cho USDT. Nếu thiếu cả hai, web chặn mở lệnh.
+- Single Asset dùng số dư USDT và giữ lựa chọn CROSS hoặc ISOLATED đã lưu.
+- Nâng cấp từ beta.8 không cần thêm biến môi trường. Giữ nguyên TRADING_MASTER_KEY và cơ sở dữ liệu. Sau khi khởi động lại, tải lại trang và vào Cài đặt → Trading để kiểm tra kết nối. Nếu lần lưu trước thất bại, nhập và lưu lại khóa đúng môi trường.
 
 ## Bảo mật · IP máy chủ
 
@@ -34,7 +38,7 @@ Trong **Cài đặt → Trading → Binance Futures**, chọn môi trường tr�
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Dùng HTTPS khi triển khai công khai. Dùng khóa riêng có giới hạn IP, quyền đọc và Futures, không cấp quyền rút tiền. Hỗ trợ One-way, Single Asset, hợp đồng vĩnh cửu USDT. Tránh thao tác đồng thời trên cùng tài khoản từ nơi khác.
+Dùng HTTPS khi triển khai công khai. Dùng khóa riêng có giới hạn IP, quyền đọc và Futures, không cấp quyền rút tiền. Hỗ trợ One-way với Single Asset hoặc Multi-Assets và hợp đồng vĩnh cửu USDT. Tránh thao tác đồng thời trên cùng tài khoản từ nơi khác.
 
 ## Trade · Chức năng và giới hạn
 

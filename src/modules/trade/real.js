@@ -1,3 +1,4 @@
+import { accountSummary } from "./asset-mode.js";
 import { tradeEvents } from "./trade-events.js";
 import { createHash, randomUUID } from "node:crypto";
 import { connection } from "./connection.js";
@@ -11,7 +12,7 @@ const check = (ok, msg = "Dữ liệu Binance không hợp lệ.") => {
 const owned = (x) => /^fw-(sl|tp)-[a-f0-9]+$/.test(x.clientAlgoId);
 const opposite = (side) => (side === "LONG" ? "SELL" : "BUY");
 const uid = () => randomUUID().replaceAll("-", "").slice(0, 26);
-async function snapshot(call) {
+async function snapshot(call, multi) {
   const [account, orders, algos, marks, config, risk] = await Promise.all([
     call("v3/account"),
     call("v1/openOrders"),
@@ -20,23 +21,27 @@ async function snapshot(call) {
     call("v1/symbolConfig"),
     call("v3/positionRisk"),
   ]);
-  const wallet = account.assets.find((a) => a.asset === "USDT");
+
   check(
-    wallet &&
-      [orders, algos, marks, config, account.positions, risk].every(
-        Array.isArray,
-      ),
+    [
+      account.assets,
+      orders,
+      algos,
+      marks,
+      config,
+      account.positions,
+      risk,
+    ].every(Array.isArray),
   );
   const positions = risk.filter((x) => +x.positionAmt !== 0);
   check(
-    positions.every(
-      (x) => x.positionSide === "BOTH" && x.symbol.endsWith("USDT"),
-    ),
+    positions.every((x) => x.positionSide === "BOTH"),
     "Trade hỗ trợ One-way và USDT.",
   );
   const rows = [],
     quotes = {};
   for (const x of [...positions, ...orders]) {
+    if (!x.symbol.endsWith("USDT")) continue;
     const symbol = x.symbol,
       active = x.positionAmt != null,
       conf = config.find((c) => c.symbol === symbol);
@@ -90,12 +95,13 @@ async function snapshot(call) {
     rows.push(p);
   }
   return {
-    summary: {
-      balance: +wallet.walletBalance,
-      available: +wallet.availableBalance,
-      margin: +wallet.initialMargin,
-      pnl: +wallet.unrealizedProfit,
-    },
+    summary: await accountSummary(account, multi, call),
+    crossSymbols: new Set(
+      config
+        .filter((c) => ["CROSSED", "CROSS"].includes(c.marginType))
+        .map((c) => c.symbol),
+    ),
+    otherCount: positions.length + orders.length - rows.length,
     rows,
     positions,
     orders,
@@ -167,6 +173,16 @@ export async function execute(
     !state.orders.some((x) => x.symbol === symbol) && old.every(owned),
     "Xử lý lệnh chờ hoặc TP/SL khác trên Binance trước.",
   );
+  if (action === "place" && state.summary.multi) {
+    check(
+      input.marginMode === "CROSS",
+      "Multi-Assets chỉ hỗ trợ CROSS. Xem lại lệnh.",
+    );
+    check(
+      state.crossSymbols.has(symbol),
+      "Chưa xác nhận CROSS cho mã này. Kiểm tra cấu hình Binance.",
+    );
+  }
   const info = await call("v1/exchangeInfo", {}, "GET", false);
   const coin = info.symbols.find(
     (x) =>
@@ -234,9 +250,10 @@ export async function execute(
     "Cặp này đã có vị thế hoặc còn lệnh điều kiện. Kiểm tra trên Binance.",
   );
   check(
-    state.rows.length < config.maxTrades &&
+    state.rows.length + (state.otherCount || 0) < config.maxTrades &&
       input.margin <= config.maxMargin &&
-      input.margin <= state.summary.available,
+      Number.isFinite(state.summary.availableUSDT) &&
+      input.margin <= state.summary.availableUSDT,
     "Vượt giới hạn lệnh hoặc ký quỹ.",
   );
   const market = input.type === "Market";
@@ -266,13 +283,14 @@ export async function execute(
   );
   levels(px);
   check(valid());
-  try {
-    await send("marginType", {
-      marginType: input.marginMode === "CROSS" ? "CROSSED" : "ISOLATED",
-    });
-  } catch (e) {
-    if (e.code !== -4046) throw e;
-  }
+  if (!state.summary.multi)
+    try {
+      await send("marginType", {
+        marginType: input.marginMode === "CROSS" ? "CROSSED" : "ISOLATED",
+      });
+    } catch (e) {
+      if (e.code !== -4046) throw e;
+    }
   check(valid(), "Phiên hoặc tài khoản đã thay đổi.");
   const leverage = await send("leverage", { leverage: input.leverage });
   check(+leverage.leverage === input.leverage && valid());
@@ -356,10 +374,6 @@ export function tradingDesk(
     const issues = [];
     if (dual === true)
       issues.push("Tài khoản đang dùng Hedge Mode. Web chỉ hỗ trợ One-way.");
-    if (multi === true)
-      issues.push(
-        "Tài khoản đang dùng Multi-Assets. Web chỉ hỗ trợ Single Asset.",
-      );
     if (trading === false)
       issues.push(
         "Binance báo tài khoản chưa được phép giao dịch Futures (canTrade=false).",
@@ -376,6 +390,7 @@ export function tradingDesk(
         "Chưa xác minh được cấu hình Binance (" + missing.join(", ") + ").",
       );
     check(!issues.length, issues.join(" "));
+    return multi;
   }
   const handle = async (input, valid) => {
     const cmd = input.action;
@@ -385,9 +400,11 @@ export function tradingDesk(
     if (cmd === "book") {
       const g = active();
       if (!g.cached || Date.now() - g.cached.at > 5000) {
-        g.pending ??= snapshot(g.call).finally(() => {
-          g.pending = null;
-        });
+        g.pending ??= verify(g.call)
+          .then((multi) => snapshot(g.call, multi))
+          .finally(() => {
+            g.pending = null;
+          });
         const data = await g.pending;
         check(valid() && g === current && !writing);
         g.cached = { at: Date.now(), data };
@@ -430,6 +447,7 @@ export function tradingDesk(
       }
       return {
         summary,
+        otherCount: g.cached.data.otherCount,
         mode: g.mode,
         revision: g.revision,
         quotes,
@@ -463,18 +481,18 @@ export function tradingDesk(
           revision === account.selected().revision,
           "Cài đặt đã thay đổi. Mở lại tab Trading.",
         );
-        let pair;
+        let pair, multi;
         if (cmd !== "remove") {
           pair = account.credentials(mode, input);
           const call = connect(pair, mode);
-          await verify(call);
-          await snapshot(call);
+          multi = await verify(call);
+          await snapshot(call, multi);
           check(valid(), "Phiên đã hết hạn.");
-          if (cmd === "check") return account.status();
+          if (cmd === "check") return { ...account.status(), multi };
         }
         const result = account.commit(mode, pair);
         current = null;
-        return result;
+        return { ...result, multi };
       }
       const g = active();
       check(
@@ -487,8 +505,12 @@ export function tradingDesk(
       );
       g.nonce = uid();
       const fresh = () => valid() && g === current;
-      await verify(g.call);
-      const state = await snapshot(g.call);
+      const multi = await verify(g.call);
+      if (cmd === "place" && input.multi !== multi) {
+        g.cached = null;
+        throw Error("Chế độ tài sản đã thay đổi. Xem lại lệnh trước khi gửi.");
+      }
+      const state = await snapshot(g.call, multi);
       try {
         await execute(
           g.call,

@@ -54,13 +54,16 @@ function Credentials({ choose }) {
       set(next);
       if (action !== "check") f.reset();
       toggle(false);
+      const detected = next.multi ? " Multi-Assets · CROSS." : " Single Asset.";
       note(
         action === "check"
           ? "Kết nối " +
               mode +
-              " thành công. Tài khoản đang dùng chưa thay đổi."
+              " thành công." +
+              detected +
+              " Tài khoản đang dùng chưa thay đổi."
           : action === "save"
-            ? "Đã lưu và chọn " + mode + "."
+            ? "Đã lưu và chọn " + mode + "." + detected
             : "Đã gỡ API " + mode + ".",
       );
     } catch (e) {
@@ -319,7 +322,10 @@ export function TradingSettings({ choose }) {
       <div className="trade-columns">
         <section>
           <h2>Thông số mặc định</h2>
-          {choice("marginMode", "Chế độ ký quỹ", ["CROSS", "ISOLATED"])}
+          {choice("marginMode", "Ký quỹ · Single Asset", ["CROSS", "ISOLATED"])}
+          <label>
+            Ký quỹ · Multi-Assets<b>CROSS</b>
+          </label>
           {field("margin", "Ký quỹ", "USDT")}
           {field("leverage", "Đòn bẩy", "×")}
           {choice("tpType", "Loại Take Profit", ["Limit", "Market"])}

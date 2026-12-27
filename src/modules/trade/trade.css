@@ -575,3 +575,22 @@
   width: 100%;
   min-width: 0;
 }
+
+.trade-summary .asset-mode {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.multi-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--accent);
+}
+.multi-info span {
+  color: var(--muted);
+}

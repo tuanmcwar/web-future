@@ -18,8 +18,9 @@ function Preview({ real, p, cancel, accept }) {
         {p.symbol} · <span className={p.side}>{p.side}</span>
       </h2>
       <p>
-        {real ? "REAL · Tiền thật" : "DEMO"} · {p.type} · {p.marginMode} ×
-        {p.leverage}
+        {real ? "REAL · Tiền thật" : "DEMO"} ·{" "}
+        {p.multi ? "Multi-Assets" : "Single Asset"} · {p.type} · {p.marginMode}{" "}
+        ×{p.leverage}
       </p>
       {[
         ["Entry", price(p.entry)],
@@ -68,7 +69,7 @@ export function Trade(props) {
     );
   return (
     <Desk
-      key={ledger.revision}
+      key={ledger.revision + ":" + ledger.summary.multi}
       {...props}
       real={ledger.mode === "REAL"}
       ledger={ledger}
@@ -81,7 +82,15 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     [armed, arm] = useState(false);
 
   const [saved] = useOption("tradeDefaults", defaults);
-  const config = { ...defaults, ...saved, ...(real ? { confirm: true } : {}) };
+  const { multi, unit, availableUSDT, estimated } = ledger.summary;
+  const config = {
+    ...defaults,
+    ...saved,
+    ...(multi ? { marginMode: "CROSS" } : {}),
+    ...(real || (multi && saved?.marginMode === "ISOLATED")
+      ? { confirm: true }
+      : {}),
+  };
   const [form, set] = useState(config),
     [side, direction] = useState("SHORT"),
     [mode, choose] = useState(0),
@@ -120,11 +129,13 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
           ? "Kiểm tra Entry và thông số"
           : form.margin > config.maxMargin
             ? "Vượt giới hạn ký quỹ"
-            : form.margin > available
-              ? "Không đủ số dư"
-              : active.length >= config.maxTrades
-                ? "Đạt giới hạn vị thế và lệnh chờ"
-                : "";
+            : !Number.isFinite(availableUSDT)
+              ? "Chưa có hạn mức USDT"
+              : form.margin > availableUSDT
+                ? "Không đủ số dư"
+                : active.length + ledger.otherCount >= config.maxTrades
+                  ? "Đạt giới hạn vị thế và lệnh chờ"
+                  : "";
   async function place(p) {
     show(null);
     if (
@@ -141,6 +152,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
   function submit() {
     const p = {
       ...order,
+      multi,
       id: Array.from(crypto.getRandomValues(new Uint32Array(4)))
         .map((n) => n.toString(16).padStart(8, "0"))
         .join(""),
@@ -191,9 +203,12 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
           <small className="demo-badge" data-mode={ledger.mode}>
             {ledger.mode}
           </small>
+          <span className="asset-mode">
+            {multi ? "Multi-Assets" : "Single Asset"}
+          </span>
         </h2>
         {[
-          ["Số dư USDT", balance],
+          [multi ? "Tổng số dư" : "Số dư USDT", balance],
           ["Khả dụng", available],
           ["Ký quỹ đã giữ", margin],
           ["PnL mở · Mark", pnl],
@@ -201,12 +216,18 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
           <div key={k}>
             {k}
             <strong>
-              {money(v)} <small>USDT</small>
+              {money(v)} <small>{unit}</small>
             </strong>
           </div>
         ))}
         <button onClick={openSettings}>⚙　Cài đặt Trading</button>
       </section>
+      {ledger.otherCount > 0 && (
+        <p>
+          Tổng tài khoản gồm cả {ledger.otherCount} vị thế hoặc lệnh ngoài USDT.
+          Bảng bên dưới chỉ hiển thị hợp đồng USDT.
+        </p>
+      )}
       {real && (
         <p className="SHORT" role="alert">
           REAL · TIỀN THẬT ·{" "}
@@ -267,6 +288,15 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
               {form.marginMode}　×{form.leverage}
             </b>
           </div>
+          {multi && (
+            <div className="multi-info">
+              Multi-Assets · Chỉ CROSS
+              <span>
+                Khả dụng {estimated ? "≈ " : ""}
+                {money(availableUSDT)} USDT
+              </span>
+            </div>
+          )}
           <div className="trade-side">
             {["LONG", "SHORT"].map((s) => (
               <button

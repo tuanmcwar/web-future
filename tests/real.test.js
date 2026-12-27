@@ -12,6 +12,7 @@ const symbol = "BTCUSDT",
   credentials = { key: "k".repeat(32), secret: "s".repeat(32) };
 const order = {
   action: "place",
+  multi: false,
   symbol,
   side: "SHORT",
   margin: 10,
@@ -30,7 +31,7 @@ const empty = {
   orders: [],
   positions: [],
   algos: [],
-  summary: { available: 400 },
+  summary: { available: 400, availableUSDT: 400, multi: false },
 };
 const ok = () => true;
 function fake() {
@@ -400,7 +401,7 @@ test("Cấu hình Binance tách biệt số dư V3 và không cho gửi lệnh k
   };
   for (const [key, value, message] of [
     ["dualSidePosition", true, /Hedge Mode/],
-    ["multiAssetsMargin", true, /Multi-Assets/],
+
     ["canTrade", false, /canTrade=false/],
     ["canTrade", undefined, /Chưa xác minh.*canTrade/],
   ]) {
@@ -424,4 +425,154 @@ test("Cấu hình Binance tách biệt số dư V3 và không cho gửi lệnh k
     /canTrade=false/,
   );
   assert.equal(writes.length, 0);
+});
+
+test("Multi-Assets dùng USD toàn tài khoản, CROSS và không đổi chế độ trên sàn", async (t) => {
+  const c = createClient({ url: "file::memory:" });
+  t.after(() => c.close());
+  const store = await cloudStore(c),
+    { call, writes } = fake();
+  let multi = true,
+    available = "120",
+    marginType = "CROSSED";
+  const mock = async (path, args, method) => {
+    if (path === "v1/accountConfig")
+      return {
+        canTrade: true,
+        dualSidePosition: false,
+        multiAssetsMargin: String(multi),
+      };
+    if (path === "v3/account")
+      return {
+        positions: [],
+        assets: [
+          {
+            asset: "USDT",
+            walletBalance: "3",
+            availableBalance: "2",
+            initialMargin: "1",
+            unrealizedProfit: "0",
+          },
+          { asset: "BTC", walletBalance: "0.5" },
+        ],
+        totalWalletBalance: "8300",
+        totalInitialMargin: "700",
+        totalUnrealizedProfit: "-40.5",
+        availableBalance: available,
+      };
+    if (path === "v1/assetIndex") return { symbol: "USDTUSD", index: "1.2" };
+    if (path === "v1/symbolConfig")
+      return [{ symbol, marginType, leverage: 10 }];
+    if (path === "v3/positionRisk")
+      return [{ symbol: "BTCUSDC", positionSide: "BOTH", positionAmt: "1" }];
+    return call(path, args, method);
+  };
+  const desk = tradingDesk(
+    store,
+    { read: () => ({ values: {} }) },
+    { TRADING_MASTER_KEY: "ab".repeat(32) },
+    () => mock,
+  );
+  for (const mode of ["DEMO", "REAL"]) {
+    multi = true;
+    const status = await desk({ action: "status" }, ok);
+    const saved = await desk(
+      { action: "save", mode, revision: status.revision, ...credentials },
+      ok,
+    );
+    assert.equal(saved.multi, true);
+    const book = () => desk({ action: "book" }, ok);
+    const b = await book();
+    assert.equal(b.otherCount, 1);
+    assert.equal(b.rows.length, 0);
+    assert.deepEqual(b.summary, {
+      multi: true,
+      unit: "USD",
+      balance: 8300,
+      margin: 700,
+      pnl: -40.5,
+      available: 120,
+      availableUSDT: 100,
+      estimated: true,
+    });
+    const send = async (patch) => {
+      const { revision, nonce } = await book();
+      return desk(
+        {
+          ...order,
+          multi: true,
+          nonce,
+          mode,
+          confirm: mode,
+          revision,
+          ...patch,
+        },
+        ok,
+      );
+    };
+    await assert.rejects(send({ marginMode: "ISOLATED" }), /CROSS/);
+    marginType = "ISOLATED";
+    await assert.rejects(send({}), /CROSS/);
+    marginType = "CROSSED";
+    available = "10.1";
+    await assert.rejects(send({}), /ký quỹ/);
+    available = "120";
+    const previous = await book();
+    multi = false;
+    await assert.rejects(
+      desk(
+        {
+          ...order,
+          mode,
+          confirm: mode,
+          revision: previous.revision,
+          nonce: previous.nonce,
+          multi: true,
+        },
+        ok,
+      ),
+      /đã thay đổi/,
+    );
+    assert.equal((await book()).summary.unit, "USDT");
+    assert.equal((await book()).summary.balance, 3);
+    assert.equal(writes.length, 0);
+    multi = true;
+    await assert.rejects(send({ multi: false }), /đã thay đổi/);
+    await send({});
+    assert.deepEqual(
+      writes.map(([path]) => path),
+      ["v1/leverage", "v1/order", "v1/algoOrder", "v1/algoOrder"],
+    );
+    assert.equal(writes[1][1].quantity, "0.002");
+    writes.length = 0;
+  }
+});
+test("Không coi USD bằng USDT khi Binance thiếu chỉ số quy đổi", async () => {
+  const { accountSummary } = await import("../src/modules/trade/asset-mode.js");
+  const account = {
+    assets: [{ asset: "USDT", availableBalance: "15" }],
+    availableBalance: "200",
+  };
+  const offline = async () => {
+    throw Error("offline");
+  };
+  assert.equal(
+    (await accountSummary(account, true, offline)).availableUSDT,
+    15,
+  );
+  account.assets = [];
+  assert.equal(
+    (await accountSummary(account, true, offline)).availableUSDT,
+    null,
+  );
+  account.availableBalance = null;
+  assert.equal(
+    (
+      await accountSummary(account, true, async () => ({
+        symbol: "USDTUSD",
+        index: "1",
+      }))
+    ).availableUSDT,
+    null,
+  );
 });
