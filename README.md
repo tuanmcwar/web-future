@@ -1,4 +1,4 @@
-# Future 4.0.0-beta.12
+# Future 4.0.0-beta.13
 
 ## Multi-Assets và Single Asset
 
@@ -47,8 +47,8 @@ Dùng HTTPS khi triển khai công khai. Dùng khóa riêng có giới hạn IP,
 - Trước khi vào lệnh, web có thể đổi chế độ ký quỹ và đòn bẩy của mã trên sàn. Thay đổi này có thể còn hiệu lực kể cả khi Entry thất bại. Không mở chồng vị thế cùng mã. Khối lượng làm tròn xuống theo bước sàn, giá làm tròn theo tick. Giá Market thực tế có thể khác giá xem trước.
 - Entry Market hoặc Limit FOK. FOK phải khớp hết ngay hoặc bị hủy, kể cả khi dùng giá đóng M15. Không có Entry Limit treo GTC do web tạo. Lệnh chờ cho hủy Limit thường không có cờ reduceOnly. Web không tự hủy lệnh ngoài khi đóng.
 - **Entry và bảo vệ là các yêu cầu riêng.** Khi nhận được kết quả khớp, web gửi SL rồi TP theo giá khớp trung bình. Cả hai kích hoạt theo Mark Price. Market dùng closePosition. Limit dùng reduceOnly với giá đặt bằng mức kích hoạt, có thể không khớp. Lỗi mạng, dừng máy chủ hoặc sàn từ chối có thể khiến vị thế thiếu bảo vệ. Kiểm tra ngay trên Binance. Nếu chưa rõ kết quả, không gửi lại trước khi kiểm tra.
-- Đóng tay gửi Market reduceOnly. Sửa TP/SL tạo cặp mới trước khi hủy cặp cũ do web tạo. Nếu lỗi có thể còn lệnh trùng. Sau khi tự khớp một nhánh, kiểm tra và hủy nhánh còn lại trên sàn trước khi mở lại. Web chỉ nhận diện TP/SL do nó tạo. Phiên REAL có thể đóng cả vị thế trên tài khoản được mở ngoài web.
-- Dữ liệu cập nhật khoảng 6 giây khi đang xem. Lịch sử lấy tối đa 6 ngày, 12 mã có vị thế hoặc phát sinh thu nhập, dưới 1.000 bản ghi thu nhập và dưới 1.000 lượt khớp mỗi mã. Lịch sử lệnh hiện từng lượt khớp. Lịch sử vị thế ghép từ khi mở đến khi khối lượng về 0, kể cả nhiều lần đóng. Đảo chiều trong một lần khớp hoặc thiếu phần mở có thể làm thiếu vị thế trong lịch sử.
+- Đóng tay gửi Market reduceOnly. Sửa TP/SL tạo cặp mới trước khi hủy cặp cũ do web tạo. Nếu lỗi có thể còn lệnh trùng. Sau khi tự khớp một nhánh, kiểm tra và hủy nhánh còn lại trên sàn trước khi mở lại. Web đọc cả lệnh điều kiện ngoài web có chiều đóng phù hợp, closePosition hoặc reduceOnly và ước tính TP từ lệnh Limit giảm vị thế có giá có lợi so với Entry. Kiểm tra mức và khối lượng trực tiếp trên sàn, nhất là khi lệnh đã kích hoạt hoặc có nhiều mức. Lệnh ngoài web cần sửa trên Binance. Phiên REAL có thể đóng cả vị thế trên tài khoản được mở ngoài web.
+- Khi đang xem, giao diện hỏi máy chủ mỗi 6 giây. WebSocket riêng báo thay đổi để máy chủ tải lại dữ liệu. Khi không có sự kiện, máy chủ tái dùng dữ liệu tối đa 25 giây (12 giây khi mất WebSocket). Khi mất đồng bộ, chart và mã đang chọn được giữ lại, giao dịch tạm dừng. Khi gặp -1003, Trade giãn yêu cầu theo giới hạn Binance và không tự gửi lại lệnh. Lịch sử lấy tối đa 6 ngày, 12 mã có vị thế hoặc phát sinh thu nhập, dưới 1.000 bản ghi thu nhập và dưới 1.000 lượt khớp mỗi mã. Lịch sử lệnh hiện từng lượt khớp. Lịch sử vị thế ghép từ khi mở đến khi khối lượng về 0, kể cả nhiều lần đóng. Đảo chiều trong một lần khớp hoặc thiếu phần mở có thể làm thiếu vị thế trong lịch sử.
 - Cột Funding & Phí hiển thị Funding có dấu và phí vào khi còn mở. Khi đóng hết, **PnL Tổng = PnL thực hiện + Funding nhận − Funding trả − phí tất cả lượt vào và ra** của vị thế đó. Dấu — nếu thiếu dữ liệu hoặc phí ngoài USDT. Số liệu có thể thay đổi khi Binance cập nhật. Đối chiếu trực tiếp với sàn.
 
 

@@ -9,7 +9,8 @@ import { defaults, plan, target } from "./model.js";
 const check = (ok, msg = "Dữ liệu Binance không hợp lệ.") => {
   if (!ok) throw Error(msg);
 };
-const owned = (x) => /^fw-(sl|tp)-[a-f0-9]+$/.test(x.clientAlgoId);
+import { protectionStatus, owned } from "./protection-status.js";
+import { userStream } from "./user-stream.js";
 const opposite = (side) => (side === "LONG" ? "SELL" : "BUY");
 const uid = () => randomUUID().replaceAll("-", "").slice(0, 26);
 async function snapshot(call, multi) {
@@ -70,28 +71,17 @@ async function snapshot(call, multi) {
       pnl: active ? +x.unRealizedProfit : null,
       canCancel: !active && x.reduceOnly === false && x.type === "LIMIT",
     };
-    if (active)
-      for (const k of ["sl", "tp"]) {
-        const a = algos.find(
-          (a) =>
-            a.symbol === symbol &&
-            owned(a) &&
-            a.clientAlgoId.startsWith("fw-" + k + "-"),
-        );
-        if (a) {
-          p[k] = +a.triggerPrice;
-          p[k + "Type"] = a.orderType?.endsWith("MARKET") ? "Market" : "Limit";
-          p[k + "Pct"] = Math.abs(p[k] / entry - 1) * 100;
-        } else {
-          p[k] = "";
-          p[k + "Pct"] = "";
-          p[k + "Type"] = "Market";
-        }
-      }
-    if (active && (!p.sl || !p.tp)) p.missing = true;
-    p.version = [p.id, x.updateTime, p.qty, p.side, p.entry, p.tp, p.sl].join(
-      "/",
-    );
+    if (active) Object.assign(p, protectionStatus(p, algos, orders));
+    p.version = [
+      p.id,
+      x.updateTime,
+      p.qty,
+      p.side,
+      p.entry,
+      p.tp,
+      p.sl,
+      JSON.stringify(p.legs),
+    ].join("/");
     rows.push(p);
   }
   return {
@@ -342,6 +332,7 @@ export function tradingDesk(
     const { mode, revision } = account.selected();
     if (!mode) throw Error("Chọn và lưu tài khoản tại Cài đặt → Trading.");
     if (current?.revision !== revision) {
+      current?.stream?.stop();
       const pair = account.credentials(mode);
       const accountId = createHash("sha256")
         .update(mode + ":" + pair.key)
@@ -352,7 +343,13 @@ export function tradingDesk(
         nonce: uid(),
         account: accountId,
         call: connect(pair, mode),
+        generation: 0,
       };
+      const g = current;
+      if (connect === exchange)
+        g.stream = userStream(g.call, mode, () => {
+          g.generation++;
+        });
     }
     return current;
   }
@@ -399,31 +396,44 @@ export function tradingDesk(
     check(!writing, "Đang xử lý yêu cầu giao dịch.");
     if (cmd === "book") {
       const g = active();
-      if (!g.cached || Date.now() - g.cached.at > 5000) {
+      if (g.call.limited?.())
+        throw Error(
+          "Binance " +
+            g.mode +
+            " -1003 · Đã đạt giới hạn yêu cầu. Tạm dừng đồng bộ.",
+        );
+      const online = g.stream?.touch();
+      const ttl =
+        g.cached?.generation !== g.generation ? 3500 : online ? 25000 : 12000;
+      if (!g.cached || Date.now() - g.cached.at > ttl) {
+        const generation = g.generation;
+        const nonce = g.nonce;
         g.pending ??= verify(g.call)
           .then((multi) => snapshot(g.call, multi))
           .finally(() => {
             g.pending = null;
           });
         const data = await g.pending;
-        check(valid() && g === current && !writing);
-        g.cached = { at: Date.now(), data };
+        check(valid() && g === current && !writing && nonce === g.nonce);
+        g.cached = { at: Date.now(), data, generation };
         const key = data.rows.map((x) => x.version).join(",");
-        if (g.loading && key !== g.key) g.past = null;
+
         if (
           !g.loading &&
           (key !== g.key || Date.now() - (g.historyAt || 0) > 120000)
         ) {
           g.loading = true;
           g.key = key;
-          g.past = null;
           g.historyAt = Date.now();
           history(g.call, data.positions, Date.now())
             .then((rows) => {
               g.past = rows;
+              g.pastAt = Date.now();
+              g.pastKey = key;
+              g.historyFailed = false;
             })
             .catch(() => {
-              g.past = null;
+              g.historyFailed = true;
             })
             .finally(() => {
               g.loading = false;
@@ -431,9 +441,15 @@ export function tradingDesk(
         }
       }
       check(valid() && g === current && !writing);
+      if (g.call.limited?.())
+        throw Error(
+          "Binance " +
+            g.mode +
+            " -1003 · Đã đạt giới hạn yêu cầu. Tạm dừng đồng bộ.",
+        );
       const { rows, summary, quotes } = g.cached.data;
       const past =
-        (rows.map((x) => x.version).join(",") === g.key && g.past) || [];
+        (rows.map((x) => x.version).join(",") === g.pastKey && g.past) || [];
       for (const r of rows.filter((x) => !x.status)) {
         const cost = past.find(
           (x) =>
@@ -451,15 +467,18 @@ export function tradingDesk(
         mode: g.mode,
         revision: g.revision,
         quotes,
-        orderHistory: past.filter((x) => x.fill),
-        rows: [...rows, ...past.filter((x) => x.status === 2 && !x.fill)],
+        orderHistory: (g.past || []).filter((x) => x.fill),
+        rows: [
+          ...rows,
+          ...(g.past || []).filter((x) => x.status === 2 && !x.fill),
+        ],
         telegramReady: !!notices?.tradeReady(),
         nonce: g.nonce,
         warning: [
           g.warning,
-          rows.some((p) => p.missing)
-            ? "Chưa thấy đủ TP/SL do web đặt. Kiểm tra lệnh điều kiện trực tiếp trên Binance."
-            : "",
+          ...rows
+            .filter((p) => p.missing)
+            .map((p) => p.symbol + " · " + p.protectionWarning),
           g.cached.data.algos.some(
             (a) =>
               owned(a) &&
@@ -470,7 +489,10 @@ export function tradingDesk(
         ]
           .filter(Boolean)
           .join(" "),
-        historyReady: !!g.past,
+        historyReady: !!g.past && !g.historyFailed && g.pastKey === g.key,
+        historyFailed: !!g.historyFailed,
+        snapshotAt: g.cached.at,
+        historyAt: g.pastAt,
       };
     }
     writing = true;
@@ -491,6 +513,7 @@ export function tradingDesk(
           if (cmd === "check") return { ...account.status(), multi };
         }
         const result = account.commit(mode, pair);
+        current?.stream?.stop();
         current = null;
         return { ...result, multi };
       }

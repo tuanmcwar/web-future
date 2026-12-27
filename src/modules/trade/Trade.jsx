@@ -1,3 +1,4 @@
+import { TradeNotices } from "./TradeNotices.jsx";
 import { useTrading } from "./useTrading.js";
 import React, { useState, useRef, useEffect } from "react";
 import { useOption } from "../../client/AccountOptions.jsx";
@@ -18,9 +19,8 @@ function Preview({ real, p, cancel, accept }) {
         {p.symbol} · <span className={p.side}>{p.side}</span>
       </h2>
       <p>
-        {real ? "REAL · Tiền thật" : "DEMO"} ·{" "}
-        {p.multi ? "Multi-Assets" : "Single Asset"} · {p.type} · {p.marginMode}{" "}
-        ×{p.leverage}
+        {real ? "REAL" : "DEMO"} · {p.multi ? "Multi-Assets" : "Single Asset"} ·{" "}
+        {p.type} · {p.marginMode} ×{p.leverage}
       </p>
       {[
         ["Entry", price(p.entry)],
@@ -49,7 +49,7 @@ function Preview({ real, p, cancel, accept }) {
       <div className="trade-between">
         <button onClick={cancel}>Quay lại</button>
         <button className="save-alert" onClick={accept}>
-          {real ? "Gửi lệnh TIỀN THẬT" : "Gửi lệnh DEMO"}
+          {real ? "Gửi lệnh REAL" : "Gửi lệnh DEMO"}
         </button>
       </div>
     </dialog>
@@ -57,12 +57,16 @@ function Preview({ real, p, cancel, accept }) {
 }
 export function Trade(props) {
   const ledger = useTrading();
+  const [symbol, coin] = useState("BTCUSDT");
   if (!ledger.mode)
     return (
       <div className="trade-page">
         <section className="trade-card trade-summary">
           <h2>Trade</h2>
-          <span role="status">{ledger.error || "Đang tải tài khoản…"}</span>
+          <TradeNotices ledger={ledger} />
+          <span role="status">
+            {ledger.error ? "Chờ kết nối" : "Đang tải tài khoản…"}
+          </span>
           <button onClick={props.openSettings}>⚙　Cài đặt Trading</button>
         </section>
       </div>
@@ -71,12 +75,14 @@ export function Trade(props) {
     <Desk
       key={ledger.revision + ":" + ledger.summary.multi}
       {...props}
+      symbol={symbol}
+      coin={coin}
       real={ledger.mode === "REAL"}
       ledger={ledger}
     />
   );
 }
-function Desk({ nodes, openSettings, serverNow, real, ledger }) {
+function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
   const button = useRef(),
     info = useRef(),
     [armed, arm] = useState(false);
@@ -95,8 +101,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     [side, direction] = useState("SHORT"),
     [mode, choose] = useState(0),
     [manual, input] = useState("");
-  const [symbol, coin] = useState("BTCUSDT"),
-    [selection, reload] = useState(serverNow),
+  const [selection, reload] = useState(serverNow),
     [frame, interval] = useState("15m"),
     [tab, change] = useState(0),
     [preview, show] = useState(null),
@@ -107,11 +112,16 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     selection,
     ledger.mode,
   );
-  const lastPrice = Date.now() - last < 30000 ? bars?.at(-1)?.close : null;
+  const lastPrice =
+    !error && Date.now() - last < 30000 ? bars?.at(-1)?.close : null;
   const { rows, quotes, act, busy, ready } = ledger;
+  useEffect(() => {
+    if (!ready || error) show(null);
+  }, [ready, error]);
   const active = rows.filter((p) => p.status < 2);
   const { margin, balance, available, pnl } = ledger.summary;
   function select(s) {
+    show(null);
     coin(s);
 
     reload(serverNow());
@@ -122,7 +132,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
   const issue = busy
     ? "Đang xử lý…"
     : !ready
-      ? "Chờ sổ lệnh"
+      ? symbol + " · Chờ đồng bộ"
       : !lastPrice
         ? "Chờ giá Binance"
         : !order
@@ -140,12 +150,16 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     show(null);
     if (
       !p ||
+      p.symbol !== symbol ||
+      p.side !== side ||
       p.previewNonce !== ledger.nonce ||
       issue ||
       Date.now() - last > 30000 ||
       (p.type === "Market" && p.entry !== lastPrice)
     )
-      return alert("Giá hoặc trạng thái đã thay đổi. Vui lòng xem lại lệnh.");
+      return ledger.notify(
+        "Giá hoặc trạng thái đã thay đổi. Vui lòng xem lại lệnh.",
+      );
     const row = await act("place", p);
     if (row) change(row.status);
   }
@@ -199,7 +213,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
     <div className="trade-page">
       <section className="trade-card trade-summary">
         <h2>
-          Trade{" "}
+          Trade {!ready && <span className="trade-stale">Chờ đồng bộ</span>}
           <small className="demo-badge" data-mode={ledger.mode}>
             {ledger.mode}
           </small>
@@ -222,17 +236,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
         ))}
         <button onClick={openSettings}>⚙　Cài đặt Trading</button>
       </section>
-      {ledger.otherCount > 0 && (
-        <p>
-          Tổng tài khoản gồm cả {ledger.otherCount} vị thế hoặc lệnh ngoài USDT.
-          Bảng bên dưới chỉ hiển thị hợp đồng USDT.
-        </p>
-      )}
-      {real && ledger.error && (
-        <p className="SHORT" role="alert">
-          {ledger.error}
-        </p>
-      )}
+      <TradeNotices ledger={ledger} chartError={error} symbol={symbol} />
       <div className="trade-grid">
         <section
           className={"trade-card trade-chart" + (full ? " enlarged" : "")}
@@ -272,8 +276,10 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
             />
           ) : (
             <div className="trade-loading">
-              {error || "Đang tải nến Binance…"}
-              {error && <button onClick={() => select(symbol)}>Thử lại</button>}
+              {!error && "Đang tải nến Binance…"}
+              {error && (
+                <button onClick={() => reload(serverNow())}>Thử lại</button>
+              )}
             </div>
           )}
         </section>
@@ -345,19 +351,8 @@ function Desk({ nodes, openSettings, serverNow, real, ledger }) {
           </button>
         </section>
       </div>
-      {!real && ledger.error && (
-        <p role="alert" className="SHORT">
-          {ledger.error}
-        </p>
-      )}
-      {active.some((p) => !quotes[p.symbol]) && (
-        <p>Đang chờ cập nhật giá Binance cho một số lệnh.</p>
-      )}
-      {ready && !ledger.historyReady && (
-        <p role="status">Lịch sử chưa sẵn sàng.</p>
-      )}
       <Ledger {...{ ledger, tab, change, select, serverNow }} />
-      {preview && (
+      {preview && ready && !error && (
         <Preview
           real={real}
           p={preview}

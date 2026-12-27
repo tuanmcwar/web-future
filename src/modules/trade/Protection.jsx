@@ -157,7 +157,7 @@ export function PositionDialog({
           </span>
         </b>
         <small className="demo-badge" data-mode={p.mode}>
-          {p.mode === "REAL" ? "REAL · TIỀN THẬT" : "DEMO"}
+          {p.mode}
         </small>
       </div>
       <div className="trade-between">

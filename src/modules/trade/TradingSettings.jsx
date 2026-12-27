@@ -105,7 +105,7 @@ function Credentials({ choose }) {
           : "Chưa chọn tài khoản. "}
         {saved ? "Để trống cả hai ô API để dùng lại khóa " + mode + ". " : ""}
         {mode === "REAL" ? (
-          <strong className="SHORT">Lưu REAL để giao dịch tiền thật.</strong>
+          <strong className="SHORT">REAL</strong>
         ) : (
           "Lệnh DEMO gửi đến Binance Demo bằng tiền ảo."
         )}

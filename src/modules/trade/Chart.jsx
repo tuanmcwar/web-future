@@ -34,7 +34,12 @@ export function useQuote(symbol, frame, selection, mode) {
           last = Date.now();
           put({ ...anchor.current, key, bars, last });
         } catch (e) {
-          if (!ctl.signal.aborted) put({ key, error: e.message });
+          if (!ctl.signal.aborted)
+            put((prev) => ({
+              ...(prev.key === key ? prev : {}),
+              key,
+              error: e.message,
+            }));
         }
       }
       if (!ctl.signal.aborted) timer = setTimeout(load, 10000);

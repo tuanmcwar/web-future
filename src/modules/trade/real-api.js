@@ -1,4 +1,6 @@
 import { createHmac } from "node:crypto";
+// Requests from the chart, account and notifications share the outbound IP.
+const limits = new Map();
 export function exchange({ key, secret }, mode, send = fetch) {
   const origin =
     mode === "REAL"
@@ -7,11 +9,27 @@ export function exchange({ key, secret }, mode, send = fetch) {
         ? "https://demo-fapi.binance.com"
         : null;
   if (!origin) throw Error("Thiếu môi trường Binance.");
+  const limit = (send === fetch && limits.get(mode)) || {
+    resume: 0,
+    strikes: 0,
+  };
+  if (send === fetch) limits.set(mode, limit);
+  const limited = () =>
+    Object.assign(
+      Error(
+        "Binance " +
+          mode +
+          " -1003 · Đã đạt giới hạn yêu cầu. Tạm dừng đồng bộ.",
+      ),
+      { code: -1003 },
+    );
   let offset,
     at = 0;
   async function call(path, params = {}, method = "GET", signed = true) {
+    if (Date.now() < limit.resume) throw limited();
     const values = new URLSearchParams(params);
     const headers = {};
+    if (path === "v1/listenKey") headers["X-MBX-APIKEY"] = key;
     if (signed) {
       if (!at || Math.abs(Date.now() - at) > 60000) {
         const start = Date.now();
@@ -32,7 +50,7 @@ export function exchange({ key, secret }, mode, send = fetch) {
     }
     let response, data;
     try {
-      const body = method === "POST" ? values : undefined;
+      const body = ["POST", "PUT"].includes(method) ? values : undefined;
       response = await send(
         origin + "/fapi/" + path + (body ? "" : "?" + values),
         {
@@ -44,16 +62,39 @@ export function exchange({ key, secret }, mode, send = fetch) {
         },
       );
       const text = await response.text();
-      data = JSON.parse(
-        text.replace(
-          /"(orderId|actualOrderId|algoId|id|tradeId|tranId)"\s*:\s*(\d{16,})/g,
-          '"$1":"$2"',
-        ),
-      );
+      if ([418, 429].includes(response.status)) {
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = {};
+        }
+      } else
+        data = JSON.parse(
+          text.replace(
+            /"(orderId|actualOrderId|algoId|id|tradeId|tranId)"\s*:\s*(\d{16,})/g,
+            '"$1":"$2"',
+          ),
+        );
     } catch {
       throw Error(
         "Không rõ kết quả Binance. Kiểm tra trực tiếp Binance trước khi thao tác lại.",
       );
+    }
+    if (data?.code === -1003 || [418, 429].includes(response.status)) {
+      const delay = Number(response.headers?.get?.("retry-after")) * 1000 || 0;
+      const ban =
+        Number(String(data?.msg).match(/until\s+(\d{13})/i)?.[1]) || 0;
+      if (Date.now() >= limit.resume)
+        limit.strikes =
+          Date.now() - limit.resume < 300000
+            ? Math.min(5, limit.strikes + 1)
+            : 1;
+      limit.resume = Math.max(
+        limit.resume,
+        ban,
+        Date.now() + Math.max(delay, 30000 * 2 ** (limit.strikes - 1)),
+      );
+      throw limited();
     }
     if (!response.ok || !data || data.code < 0) {
       if (data?.code === -1021) at = 0;
@@ -71,6 +112,7 @@ export function exchange({ key, secret }, mode, send = fetch) {
     }
     return data;
   }
+  call.limited = () => Date.now() < limit.resume;
   return call;
 }
 export function quantize(value, step, nearest = false) {

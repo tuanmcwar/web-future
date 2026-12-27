@@ -1,20 +1,26 @@
 import { columns, total, positionTime, holdingTime } from "./columns.js";
 import { remaining, signedCost } from "./costs.js";
 import { PositionDialog } from "./Protection.jsx";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { money, price } from "./model.js";
 export const profit = (p, quote) =>
   quote ? (quote - p.entry) * p.qty * (p.side === "LONG" ? 1 : -1) : null;
 export function Ledger({ ledger, tab, change, select, serverNow }) {
-  const { rows, act, quotes, busy } = ledger;
+  const { rows, act, quotes } = ledger;
+  const busy = ledger.busy || !ledger.ready;
   const cols = columns(tab);
+  const updated = tab >= 2 ? ledger.historyAt : ledger.snapshotAt;
   const shown =
     tab === 3
       ? ledger.orderHistory || []
       : rows.filter((p) => tab === 3 || p.status === tab);
   const [dialog, open] = useState(null);
+  useEffect(() => {
+    if (!ledger.ready) open(null);
+  }, [ledger.ready]);
   const current =
+    ledger.ready &&
     dialog &&
     rows.find(
       (r) =>
@@ -34,6 +40,16 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
       />
       <div style={{ overflowX: "auto" }}>
         <table className={tab === 2 ? "closed-positions" : ""}>
+          {(!ledger.ready || (tab >= 2 && !ledger.historyReady && updated)) && (
+            <caption className="trade-stale">
+              Dữ liệu lần đồng bộ trước ·{" "}
+              {updated
+                ? new Date(updated).toLocaleTimeString("vi-VN", {
+                    timeZone: "Asia/Ho_Chi_Minh",
+                  }) + " VN"
+                : ""}
+            </caption>
+          )}
           <thead>
             <tr>
               {cols.map(({ i, title }) => (
@@ -77,13 +93,19 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                 </td>,
                 <td>{price(p.qty)}</td>,
                 <td>
-                  <span className="LONG">
-                    {price(p.tp)} {p.tp ? p.tpType : ""}
-                  </span>
-                  <br />
-                  <span className="SHORT">
-                    {price(p.sl)} {p.sl ? p.slType : ""}
-                  </span>
+                  {p.legs ? (
+                    <ProtectionLevels p={p} />
+                  ) : (
+                    <>
+                      <span className="LONG">
+                        {price(p.tp)} {p.tp ? p.tpType : ""}
+                      </span>
+                      <br />
+                      <span className="SHORT">
+                        {price(p.sl)} {p.sl ? p.slType : ""}
+                      </span>
+                    </>
+                  )}
                 </td>,
                 <td>{price(p.exit)}</td>,
                 <td>{price(p.status === 0 ? mark : null)}</td>,
@@ -134,7 +156,12 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                   {tab === 0 ? (
                     <>
                       <button
-                        disabled={busy}
+                        disabled={busy || p.external}
+                        title={
+                          p.external
+                            ? "Có lệnh ngoài web. Chỉnh trên Binance."
+                            : undefined
+                        }
                         onClick={() =>
                           open({ position: { ...p, mode: ledger.mode } })
                         }
@@ -169,10 +196,17 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                     "—"
                   )}
                 </td>,
-                <td className="position-time">{tab === 2 && positionTime(p.filledAt)}</td>,
+                <td className="position-time">
+                  {tab === 2 && positionTime(p.filledAt)}
+                </td>,
                 <td className="position-time">
                   {tab === 2 && positionTime(p.closedAt)}
-                  {duration && <> <strong>({duration})</strong></>}
+                  {duration && (
+                    <>
+                      {" "}
+                      <strong>({duration})</strong>
+                    </>
+                  )}
                 </td>,
               ];
               return (
@@ -186,7 +220,11 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
             {!shown.length && (
               <tr>
                 <td colSpan={cols.length}>
-                  {"Chưa có dữ liệu " + ledger.mode}
+                  {tab >= 2 && !ledger.historyReady
+                    ? ledger.historyFailed
+                      ? "—"
+                      : "Đang tải…"
+                    : "Chưa có dữ liệu " + ledger.mode}
                 </td>
               </tr>
             )}
@@ -210,5 +248,38 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
         />
       )}
     </section>
+  );
+}
+
+function ProtectionLevels({ p }) {
+  return (
+    <>
+      {["tp", "sl"].map((k) => {
+        const list = p.legs[k];
+        const levels = list.map((a, i) => (
+          <div key={i}>
+            {price(a.price)} {a.type} · {price(a.qty)}
+            {a.external ? " · Binance" : ""}
+          </div>
+        ));
+        return (
+          <div key={k} className={k === "tp" ? "LONG" : "SHORT"}>
+            {list.length > 1 ? (
+              <details>
+                <summary>
+                  {k.toUpperCase()} · {list.length} mức
+                </summary>
+                {levels}
+              </details>
+            ) : (
+              levels[0] || "—"
+            )}
+          </div>
+        );
+      })}
+      {p.protectionWarning && (
+        <b className="trade-stale">{p.protectionWarning}</b>
+      )}
+    </>
   );
 }
