@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import { frames, label } from "../../shared/frames.js";
 import React, { useState, useEffect, useRef } from "react";
 import { clock, day } from "./format.js";
@@ -394,18 +395,11 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, show }) {
               );
             })}
             {pages > 1 && (
-              <div className="row pager">
-                <button disabled={!index} onClick={() => go(index - 1)}>
-                  ‹ Trước
-                </button>
-                {index + 1}/{pages}
-                <button
-                  disabled={index + 1 >= pages}
-                  onClick={() => go(index + 1)}
-                >
-                  Sau ›
-                </button>
-              </div>
+              <Pagination
+                page={index + 1}
+                pages={pages}
+                go={(n) => go(n - 1)}
+              />
             )}
           </section>
         </>

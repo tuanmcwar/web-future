@@ -113,6 +113,3 @@
 .signal-note .signal-pager {
   margin: 0;
 }
-.basis-data .signal-pager:not(.signal-note .signal-pager) {
-  justify-content: flex-end;
-}

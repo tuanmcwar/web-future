@@ -1,4 +1,5 @@
-import { Jumps, SignalPager } from "../basis/basis-data.jsx";
+import { Pagination } from "../../client/components/Pagination.jsx";
+import { Jumps } from "../basis/basis-data.jsx";
 import React, { useEffect, useState, useRef, useContext } from "react";
 import { Context } from "./context.js";
 import { fmt, price, percent, stamp, time } from "./format.js";
@@ -145,40 +146,15 @@ function History({ s, signalTime }) {
           highlight={!!signalTime && d.t === h.recordTime}
         />
       ))}
-      {signalTime ? (
-        <SignalPager
-          busy={loading}
-          page={h.page}
-          pages={h.pages}
-          signalPage={h.signalPage}
-          go={(n, jump) => {
-            pending.current = jump ? "signal" : "top";
-            setPage(jump ? "signal" : n);
-          }}
-        />
-      ) : (
-        <div
-          className="row pager history-pages"
-          role="group"
-          aria-label="Chuyển trang lịch sử"
-        >
-          <button
-            disabled={page !== h.page || h.page <= 1}
-            onClick={() => setPage(h.page - 1)}
-          >
-            ‹ Trước
-          </button>
-          <span aria-live="polite">
-            Trang {h.page}/{h.pages}
-          </span>
-          <button
-            disabled={page !== h.page || h.page >= h.pages}
-            onClick={() => setPage(h.page + 1)}
-          >
-            Sau ›
-          </button>
-        </div>
-      )}
+      <Pagination
+        busy={loading}
+        page={h.page}
+        pages={h.pages}
+        go={(n) => {
+          if (signalTime) pending.current = "top";
+          setPage(n);
+        }}
+      />
     </>
   );
 }

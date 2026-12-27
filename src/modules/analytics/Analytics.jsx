@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import { useOption } from "../../client/AccountOptions.jsx";
 import React, { useState, useEffect } from "react";
 import { clock } from "./format.js";
@@ -55,18 +56,10 @@ function Panel({ s, kind, interval }) {
           ) : (
             <Ratio data={data} page={page} />
           )}
-          <div className="row pager">
+          <div className="page-note">
             <span>Cập nhật {clock.format(data.at)} VN</span>
-            <div>
-              <button disabled={!page} onClick={() => go(page - 1)}>
-                ‹ Trước
-              </button>
-              　{page + 1}/{pages}　
-              <button disabled={page + 1 >= pages} onClick={() => go(page + 1)}>
-                Sau ›
-              </button>
-            </div>
           </div>
+          <Pagination page={page + 1} pages={pages} go={(n) => go(n - 1)} />
         </>
       )}
     </>

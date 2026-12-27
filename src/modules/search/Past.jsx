@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import Drawer from "../../client/components/drawer.jsx";
 import Copy from "../../client/components/copy.jsx";
 import React, { useState, useEffect } from "react";
@@ -34,18 +35,11 @@ function Past({ s, close, frame }) {
         ) : (
           <>
             <Ratio data={d} page={page} />
-            <div className="row pager">
-              <button disabled={!page} onClick={() => move(page - 1)}>
-                ‹ Trước
-              </button>
-              {page + 1} / {Math.ceil(d.rows.length / 10)}
-              <button
-                disabled={(page + 1) * 10 >= d.rows.length}
-                onClick={() => move(page + 1)}
-              >
-                Sau ›
-              </button>
-            </div>
+            <Pagination
+              page={page + 1}
+              pages={Math.ceil(d.rows.length / 10)}
+              go={(n) => move(n - 1)}
+            />
           </>
         )}
       </main>

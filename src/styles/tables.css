@@ -37,15 +37,52 @@ th:first-child {
   text-align: center;
   background: var(--control);
 }
-.pager {
-  flex-wrap: wrap;
-  font-size: 14px;
-  margin: 18px 0;
-}
-.pager button {
-  padding: 4px 10px;
-}
 section {
   padding: 20px;
   margin-bottom: 12px;
+}
+
+.page-note {
+  margin-top: 14px;
+  font-size: 14px;
+}
+.page-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  margin: 14px 0;
+  padding: 4px 0;
+}
+.page-strip button:first-child {
+  margin-left: auto;
+}
+.page-strip button:last-child {
+  margin-right: auto;
+}
+.page-strip button {
+  box-sizing: border-box;
+  flex: none;
+  white-space: nowrap;
+  height: 36px;
+  padding: 0 13px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+.page-strip button.page-number {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+  font-variant-numeric: tabular-nums;
+}
+.page-strip button[aria-current="page"] {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, var(--control));
+  font-weight: 700;
 }

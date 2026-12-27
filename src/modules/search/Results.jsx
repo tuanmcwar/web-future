@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import Copy from "../../client/components/copy.jsx";
 import React, { useState, useEffect } from "react";
 import { hit } from "./filter.js";
@@ -177,24 +178,13 @@ function Results({ data, nodes, addCoin, busy, online }) {
               </tbody>
             </table>
           </div>
-          <div className="row pager">
+          <div className="page-note">
             <span>
               <b className="green">Long</b> / <b className="red">Short</b> · Bấm
               mã coin để xem lịch sử
             </span>
-            <div>
-              <button disabled={!page} onClick={() => move(page - 1)}>
-                ‹ Trước
-              </button>
-              　{page + 1}/{pages}　
-              <button
-                disabled={page + 1 >= pages}
-                onClick={() => move(page + 1)}
-              >
-                Sau ›
-              </button>
-            </div>
           </div>
+          <Pagination page={page + 1} pages={pages} go={(n) => move(n - 1)} />
         </>
       ) : (
         <p className="empty">Không có coin đạt điều kiện.</p>

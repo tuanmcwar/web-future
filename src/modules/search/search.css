@@ -185,9 +185,6 @@
   color: var(--g);
   opacity: 1;
 }
-.found .pager {
-  margin: 0;
-}
 .found details {
   max-height: 120px;
   overflow: auto;

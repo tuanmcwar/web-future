@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import React, { useState, useEffect, useRef } from "react";
 import { Ratio } from "../analytics/Ratio.jsx";
@@ -27,27 +28,6 @@ export function Jumps({ page, signalPage, go, busy }) {
         </button>
         <button disabled={busy || page === 1} onClick={() => go(1)}>
           Về mới nhất
-        </button>
-      </div>
-    </div>
-  );
-}
-export function SignalPager({ page, pages, signalPage, go, busy }) {
-  return (
-    <div
-      className="signal-pager"
-      role="group"
-      aria-label="Chuyển trang dữ liệu"
-    >
-      <div>
-        <button disabled={busy || page <= 1} onClick={() => go(page - 1)}>
-          ‹ Trước
-        </button>
-        <span aria-live="polite">
-          Trang {page}/{pages}
-        </span>
-        <button disabled={busy || page >= pages} onClick={() => go(page + 1)}>
-          Sau ›
         </button>
       </div>
     </div>
@@ -140,13 +120,12 @@ function RatioHistory({ hit, frame }) {
               : "Chưa có dữ liệu tại hoặc trước tín hiệu."}
           </div>
           <Ratio data={data} signalTime={data.signalTime} page={page - 1} />
-          <SignalPager
+          <Pagination
             page={page}
             pages={pages}
-            signalPage={target}
-            go={(n, jump) => {
+            go={(n) => {
               scroll.current = true;
-              move(jump ? "signal" : n);
+              move(n);
             }}
           />
         </>
@@ -155,16 +134,21 @@ function RatioHistory({ hit, frame }) {
   );
 }
 export default function BasisData({ hit, coin, HistoryPanel, actions }) {
-  const [history, choose] = useState(false),
+  const items =
+    hit.kind === "price"
+      ? ["Long/Short", "Lịch sử"]
+      : ["Lịch sử", "Long/Short"];
+  const [tab, choose] = useState(0),
     [frame, select] = useState("15m");
+  const history = items[tab] === "Lịch sử";
   return (
     <div className="basis-data">
       <div className="data-bar">
         <Tabs
           label="Dữ liệu"
-          items={["Long/Short", "Lịch sử"]}
-          value={+history}
-          change={(i) => choose(!!i)}
+          items={items}
+          value={tab}
+          change={choose}
           width={112}
         />
         {!history && (

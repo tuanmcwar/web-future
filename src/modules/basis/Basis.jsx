@@ -1,3 +1,4 @@
+import { Pagination } from "../../client/components/Pagination.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import React, { useEffect, useState } from "react";
 import { Actions } from "../alerts/Entries.jsx";
@@ -226,21 +227,7 @@ function Panel({ kind, nodes, HistoryPanel, ...actions }) {
             </div>
           ))}
           {data.pages > 1 && (
-            <div className="row pager">
-              <button
-                disabled={data.index <= 1}
-                onClick={() => move(data.index - 1)}
-              >
-                ‹ Trước
-              </button>
-              Trang {data.index}/{data.pages}
-              <button
-                disabled={data.index >= data.pages}
-                onClick={() => move(data.index + 1)}
-              >
-                Sau ›
-              </button>
-            </div>
+            <Pagination page={data.index} pages={data.pages} go={move} />
           )}
         </section>
       </div>
