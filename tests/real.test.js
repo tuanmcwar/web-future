@@ -6,7 +6,7 @@ import { tradingDesk, execute } from "../src/modules/trade/real.js";
 import { exchange } from "../src/modules/trade/real-api.js";
 import { cycles } from "../src/modules/trade/real-history.js";
 import { defaults } from "../src/modules/trade/model.js";
-import { columns, total } from "../src/modules/trade/columns.js";
+import { columns, total, positionTime, holdingTime } from "../src/modules/trade/columns.js";
 
 const symbol = "BTCUSDT",
   credentials = { key: "k".repeat(32), secret: "s".repeat(32) };
@@ -100,7 +100,11 @@ test("Hiển thị cột theo tab", () => {
   );
   assert.deepEqual(
     columns(2).map((x) => x.i),
-    [0, 1, 2, 3, 4, 5, 6, 8, 10, 11, 12],
+    [0, 1, 2, 4, 6, 14, 15, 8, 10, 11, 12],
+  );
+  assert.deepEqual(
+    columns(3).map((x) => x.i),
+    [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13],
   );
 });
 test("Đóng hai phần, hai lần vào cùng mã vẫn tách phí theo vị thế", () => {
@@ -575,4 +579,17 @@ test("Không coi USD bằng USDT khi Binance thiếu chỉ số quy đổi", asy
     ).availableUSDT,
     null,
   );
+});
+
+test("Giờ Việt Nam và thời lượng vị thế không giới hạn ở 24 giờ", () => {
+  const start = Date.parse("2026-12-24T19:31:00Z");
+  const end = Date.parse("2026-12-24T21:12:28Z");
+  assert.equal(positionTime(start), "02:31 25/12");
+  assert.equal(positionTime(end), "04:12 25/12");
+  assert.equal(holdingTime(start, end), "01:41");
+  assert.equal(holdingTime(start, start + 1590 * 60000), "26:30");
+  assert.equal(holdingTime(start, start + 59000), "00:00");
+  assert.equal(positionTime(null), "—");
+  assert.equal(holdingTime(null, end), null);
+  assert.equal(holdingTime(end, start), null);
 });

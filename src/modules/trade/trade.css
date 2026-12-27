@@ -583,3 +583,13 @@
   font-weight: 500;
   margin-top: 4px;
 }
+
+.trade-ledger .closed-positions .position-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trade-ledger .position-time strong {
+  display: inline;
+  color: var(--accent);
+  font-weight: 700;
+}

@@ -1,4 +1,4 @@
-import { columns, total } from "./columns.js";
+import { columns, total, positionTime, holdingTime } from "./columns.js";
 import { remaining, signedCost } from "./costs.js";
 import { PositionDialog } from "./Protection.jsx";
 import React, { useState } from "react";
@@ -56,6 +56,7 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
               const mark = quotes[p.symbol]?.mark,
                 pnl = p.pnl ?? (p.status === 0 ? profit(p, mark) : null);
               const net = total(p);
+              const duration = tab === 2 && holdingTime(p.filledAt, p.closedAt);
               const cells = [
                 <td>
                   <button onClick={() => select(p.symbol)}>{p.symbol}</button>
@@ -167,6 +168,11 @@ export function Ledger({ ledger, tab, change, select, serverNow }) {
                   ) : (
                     "—"
                   )}
+                </td>,
+                <td className="position-time">{tab === 2 && positionTime(p.filledAt)}</td>,
+                <td className="position-time">
+                  {tab === 2 && positionTime(p.closedAt)}
+                  {duration && <> <strong>({duration})</strong></>}
                 </td>,
               ];
               return (
