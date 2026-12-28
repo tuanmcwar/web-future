@@ -1,3 +1,4 @@
+import { LinkedBasis } from "./LinkedBasis.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { PriceChart } from "../alerts/PriceChart.jsx";
 import Volume from "../volume/Volume.jsx";
@@ -11,14 +12,21 @@ import { Chart } from "./Chart.jsx";
 const priceTabs = ["Chart", "Data", "Volume"],
   basisTabs = ["Basis", ...priceTabs];
 function Detail({ hit, close, actions, coin, HistoryPanel }) {
-  const ob = hit.kind === "ob";
+  const depth = hit.kind === "depth";
+  const ob = hit.kind === "ob" || depth;
   const price = hit.kind === "price";
   const title = ob
-    ? "Chi tiết Order Book Basis"
+    ? depth
+      ? "Chi tiết Order Book"
+      : "Chi tiết Order Book Basis"
     : price
       ? "Chi tiết biến động giá"
       : "Chi tiết Basis";
-  const tabs = ob ? ["Data", "Chart", "Volume"] : price ? priceTabs : basisTabs;
+  const tabs = ob
+    ? ["Data", "Chart", "Basis", "Volume"]
+    : price
+      ? ["Chart", "Data", "Basis", "Volume"]
+      : basisTabs;
   const [tab, selectTab] = useState(tabs[0]);
   const [live, mode] = useState(false),
     [view, setView] = useState({ count: 30, offset: 0 });
@@ -70,7 +78,9 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
             </span>
             <small>
               {ob
-                ? "Order Book Basis · 15m · ±" + hit.depth + "%"
+                ? depth
+                  ? "Order Book · 15m · ±5%"
+                  : "Order Book Basis · 15m · ±" + hit.depth + "%"
                 : price
                   ? "Biến động giá · " + hit.frame
                   : titles[hit.kind] + " · 15m"}
@@ -89,7 +99,8 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
             />
           )}
           {tab === "Chart" && <PriceChart hit={hit} />}
-          {tab === "Basis" && (
+          {tab === "Basis" && (ob || price) && <LinkedBasis hit={hit} />}
+          {tab === "Basis" && !ob && !price && (
             <>
               {" "}
               <div className="row basis-tools">

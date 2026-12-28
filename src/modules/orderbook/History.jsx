@@ -205,7 +205,7 @@ function BasisHistory({ hit, coin, addCoin, busy, removeCoin, renewCoin }) {
       <History
         s={hit.s}
         signalTime={hit.t}
-        ob={hit.kind === "ob"}
+        ob={hit.kind === "ob" || hit.kind === "depth"}
         depth={hit.depth || 5}
       />
       <div className="actions">

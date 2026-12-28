@@ -40,3 +40,47 @@ export function chartSignals(db, s, now = Date.now()) {
     )
     .all(s, cut, s, cut, s, cut);
 }
+
+export function bookContext(db, s, now = Date.now()) {
+  const coin = db
+    .prepare("SELECT 1 FROM coins WHERE s=? AND expires>?")
+    .get(s, now);
+  if (!coin) return null;
+  const tags = db
+    .prepare("SELECT tag FROM coin_tags WHERE s=?")
+    .all(s)
+    .map((r) => r.tag);
+  const frames = tags
+    .filter((v) => /^PUMP( |$)/.test(v))
+    .map((v) => v.slice(5).toLowerCase());
+  const basis = tags.includes("BASIS"),
+    pump = frames.length > 0;
+  const paused = db.prepare("SELECT t,body FROM ob_pause WHERE s=?").get(s);
+  const candidates = [];
+  if (paused)
+    candidates.push({ ...JSON.parse(paused.body), kind: "ob", t: paused.t, s });
+  if (basis) candidates.push(latestHit(db, s, "BASIS", now));
+  if (pump)
+    for (const frame of frames)
+      candidates.push(
+        latestHit(db, s, frame ? "PUMP " + frame.toUpperCase() : "PUMP", now),
+      );
+  const hit = candidates.filter(Boolean).sort((a, b) => b.t - a.t)[0];
+  const trigger =
+    JSON.parse(
+      db.prepare("SELECT body FROM basis_settings WHERE kind='recovery'").get()
+        ?.body || "{}",
+    ).trigger ?? -2;
+  return {
+    ...hit,
+    s,
+    kind: hit?.kind ?? "book",
+    t: hit?.t ?? 0,
+    book: true,
+    plain: !basis && !pump && !paused,
+    basis,
+    pump,
+    orderbook: !!paused,
+    trigger,
+  };
+}

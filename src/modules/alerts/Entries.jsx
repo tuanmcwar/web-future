@@ -75,16 +75,12 @@ function DepthEntry({ row, show, ...props }) {
   return (
     <tr className="hit">
       <td>
-        {row.depth ? (
-          <button
-            className="price-name"
-            onClick={() => show({ ...row, kind: "ob" })}
-          >
-            {s}
-          </button>
-        ) : (
-          <strong>{s}</strong>
-        )}
+        <button
+          className="price-name"
+          onClick={() => show({ ...row, kind: row.depth ? "ob" : "depth" })}
+        >
+          {s}
+        </button>
         <Copy s={s} />
         {row.depth && <small> · ±{row.depth}%</small>}
         {limited > 0 && (

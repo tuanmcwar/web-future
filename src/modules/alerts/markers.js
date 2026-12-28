@@ -26,7 +26,7 @@ export function groupSignals(rows, filters) {
 }
 
 // One path per timestamp. Coincident signals share the same x and alternate colors.
-export function markerLayer(host, scale, step, hit, stamp) {
+export function markerLayer(host, scale, step, hit, stamp, maxLanes = 5) {
   let signals = [],
     cacheKey = "",
     positions = [],
@@ -82,7 +82,7 @@ export function markerLayer(host, scale, step, hit, stamp) {
       bottom = scale.height();
     const lanes = Math.max(
       1,
-      Math.min(5, Math.floor((host.clientHeight - bottom) / 78)),
+      Math.min(maxLanes, Math.floor((host.clientHeight - bottom) / 78)),
     );
     const used = Array.from({ length: lanes }, () => []),
       times = used.map(() => []),

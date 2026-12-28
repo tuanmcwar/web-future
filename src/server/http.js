@@ -1,4 +1,8 @@
-import { latestHit, chartSignals } from "../modules/alerts/latest.js";
+import {
+  latestHit,
+  chartSignals,
+  bookContext,
+} from "../modules/alerts/latest.js";
 import { outboundIP } from "../modules/account/outbound-ip.js";
 import { tradingDesk } from "../modules/trade/real.js";
 import { exchange } from "../modules/trade/real-api.js";
@@ -146,6 +150,10 @@ const server = createServer(async (req, res) => {
       if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
       return reply(await multiVolume(coin));
     }
+    if (path === "/book-context" && req.method === "GET") {
+      const item = bookContext(store.db, symbolOf(q.get("s")));
+      return item ? reply(item) : reply({ error: "Coin đã hết hạn." }, 404);
+    }
     if (path === "/chart-signals" && req.method === "GET")
       return reply(chartSignals(store.db, symbolOf(q.get("s"))));
     if (path === "/latest-hit" && req.method === "GET") {
@@ -167,31 +175,44 @@ const server = createServer(async (req, res) => {
     if (path === "/basis")
       return reply(basisApp.view(q.get("kind"), q.get("page")));
     if (
-      ["/price-chart", "/basis-ratios"].includes(path) &&
+      ["/price-chart", "/basis-ratios", "/linked-basis"].includes(path) &&
       req.method === "GET"
     ) {
       const s = q.get("s"),
         t = Number(q.get("t")),
         kind = q.get("kind") || "price";
+      const live = q.get("live") === "1";
       const exists =
-        kind === "ob"
-          ? store.db
-              .prepare(
-                "SELECT 1 FROM ob_hits WHERE s=? AND t=? UNION ALL SELECT 1 FROM ob_pause WHERE s=? AND t=?",
-              )
-              .get(s, t, s, t)
-          : kind === "price"
+        kind === "book"
+          ? live &&
+            path !== "/basis-ratios" &&
+            store.db
+              .prepare("SELECT 1 FROM coins WHERE s=? AND expires>?")
+              .get(s, Date.now())
+          : kind === "depth"
             ? store.db
-                .prepare(
-                  "SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?",
-                )
-                .get(q.get("source"), t, s)
-            : store.db
-                .prepare(
-                  "SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?",
-                )
-                .get(kind, t, s);
+                .prepare("SELECT 1 FROM depth_hits WHERE s=? AND t=?")
+                .get(s, t)
+            : kind === "ob"
+              ? store.db
+                  .prepare(
+                    "SELECT 1 FROM ob_hits WHERE s=? AND t=? UNION ALL SELECT 1 FROM ob_pause WHERE s=? AND t=?",
+                  )
+                  .get(s, t, s, t)
+              : kind === "price"
+                ? store.db
+                    .prepare(
+                      "SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?",
+                    )
+                    .get(q.get("source"), t, s)
+                : store.db
+                    .prepare(
+                      "SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?",
+                    )
+                    .get(kind, t, s);
       if (!exists) return reply({ error: "Không tìm thấy tín hiệu." }, 404);
+      if (path === "/linked-basis")
+        return reply(await basisApp.linked(s, t, live));
       if (path === "/price-chart") {
         const page = {
           before: q.has("before") ? Number(q.get("before")) : null,
@@ -201,7 +222,7 @@ const server = createServer(async (req, res) => {
           await candles(
             s,
             q.get("frame"),
-            t,
+            kind === "book" ? Math.floor(Date.now() / 60000) * 60000 : t,
             q.get("live") === "1",
             undefined,
             Date.now(),

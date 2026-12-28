@@ -1,3 +1,4 @@
+import { BookChart } from "../basis/LinkedBasis.jsx";
 import { Tabs } from "../../client/components/Tabs.jsx";
 import { CoinPicker } from "./CoinPicker.jsx";
 import Volume from "../volume/Volume.jsx";
@@ -15,6 +16,8 @@ import { History } from "./History.jsx";
 const bookTabs = {
   history: "Lịch sử",
   ratio: "Long/Short",
+  chart: "Chart",
+  basis: "Basis",
   walls5: "Tường ±5%",
   walls10: "Tường ±10%",
   volume: "Volume",
@@ -30,12 +33,16 @@ function Details({
   removeCoin,
 }) {
   const [tab, setTab] = useState("history");
+  const charting = tab === "chart" || tab === "basis";
   const wide = tab === "walls10";
   const [top, setTop] = useOption("wallTop", 5);
   const { ticks, online } = useContext(Context);
   const s = coin.id;
   return (
-    <Drawer panel="book" className="book-detail">
+    <Drawer
+      panel="book"
+      className={charting ? "book-detail basis-detail" : "book-detail"}
+    >
       <header>
         <div className="row">
           <h2>
@@ -69,7 +76,13 @@ function Details({
             {time(coin.data.expires)}
           </div>
         )}
-        {tab === "volume" ? (
+        {charting ? (
+          <BookChart
+            key={JSON.stringify([s, coin.data.tags, coin.data.pausedHit?.t])}
+            s={s}
+            tab={tab}
+          />
+        ) : tab === "volume" ? (
           <Volume symbol={s} />
         ) : tab === "history" ? (
           <History key={s} s={s} signalTime={signalTime} ob={!!signalTime} />

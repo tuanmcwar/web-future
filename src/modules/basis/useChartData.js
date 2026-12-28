@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { M, read } from "./display.js";
-export function useChartData(hit, live) {
+export function useChartData(hit, live, linked = false) {
   const [data, set] = useState([]),
     [err, error] = useState("");
   useEffect(() => {
@@ -10,6 +10,7 @@ export function useChartData(hit, live) {
       kind: hit.kind,
       s: hit.s,
       t: hit.t,
+      source: hit.frame || "15m",
       live: live ? 1 : 0,
     });
     let socket,
@@ -72,7 +73,11 @@ export function useChartData(hit, live) {
         return;
       }
       try {
-        const d = await read("/basis-chart?" + q);
+        const d = await read(
+          (linked && !["recovery", "pump"].includes(hit.kind)
+            ? "/linked-basis?"
+            : "/basis-chart?") + q,
+        );
         loaded = Date.now();
         closeTime = d.at(-1)?.t;
         if (active) {
@@ -91,6 +96,6 @@ export function useChartData(hit, live) {
       clearTimeout(reconnect);
       socket?.close();
     };
-  }, [hit, live]);
+  }, [hit, live, linked]);
   return { data, err };
 }

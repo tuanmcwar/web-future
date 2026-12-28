@@ -112,109 +112,55 @@ export function PriceChart({ hit }) {
     [armed, onMode] = useState(false),
     [signal, report] = useState(null);
   const button = useRef();
-  const [filters, choose] = useState(() => initialFilters(hit.kind));
-  const [rows, setRows] = useState(null),
-    [failed, fail] = useState(false),
-    [attempt, retry] = useState(0);
-  useEffect(() => {
-    if (!live) return;
-    let timer, controller;
-    async function load() {
-      controller?.abort();
-      const task = (controller = new AbortController());
-      try {
-        const response = await fetch(
-          "/chart-signals?" + new URLSearchParams({ s: hit.s }),
-          { signal: task.signal },
-        );
-        if (!response.ok) throw Error();
-        const next = await response.json();
-        if (!task.signal.aborted) {
-          setRows(next);
-          fail(false);
-        }
-      } catch {
-        if (!task.signal.aborted) fail(true);
-      }
-    }
-    function refresh() {
-      clearTimeout(timer);
-      timer = setTimeout(load, 350);
-    }
-    function visible() {
-      if (!document.hidden) refresh();
-    }
-    load();
-    window.addEventListener("alert-change", refresh);
-    window.addEventListener("online", refresh);
-    document.addEventListener("visibilitychange", visible);
-    return () => {
-      controller?.abort();
-      clearTimeout(timer);
-      window.removeEventListener("alert-change", refresh);
-      window.removeEventListener("online", refresh);
-      document.removeEventListener("visibilitychange", visible);
-    };
-  }, [live, hit.s, attempt]);
-  const groups = useMemo(
-    () =>
-      live
-        ? groupSignals(rows ?? [hit], filters)
-        : groupSignals([hit], { [hit.kind]: true }),
-    [live, rows, filters, hit],
+  const { groups, filters, choose, failed, retry } = useSignals(
+    hit,
+    live,
+    hit.book ? bookFilters(hit, true) : undefined,
   );
   const source = hit.kind === "price" ? hit.frame : "15m";
   const metrics = hit.kind === "price" ? hit : signal;
   return (
     <>
       <div className="row basis-tools price-tools">
-        <div>
-          {["Hiện tại", "Lúc cảnh báo"].map((v) => (
-            <button
-              key={v}
-              aria-pressed={live === (v === "Hiện tại")}
-              onClick={() => mode(v === "Hiện tại")}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
-        <div className="basis-metrics">
+        {!!hit.t && (
           <div>
-            Giá {source}
-            <b
-              className={
-                metrics?.change > 0 ? "green" : metrics?.change < 0 ? "red" : ""
-              }
-            >
-              {signed(metrics?.change)}
-            </b>
-          </div>
-          <div>
-            Vol {source}
-            <b>
-              {metrics?.vol == null ? "—" : "$" + volume.format(metrics.vol)}
-            </b>
-          </div>
-        </div>
-        {live && (
-          <section
-            className="signal-options"
-            aria-label="Tín hiệu trên biểu đồ"
-          >
-            {Object.entries(types).map(([kind, [label, color]]) => (
-              <label key={kind} style={{ "--tone": color }}>
-                <input
-                  type="checkbox"
-                  checked={filters[kind]}
-                  onChange={() =>
-                    choose((old) => ({ ...old, [kind]: !old[kind] }))
-                  }
-                />
-                {label}
-              </label>
+            {["Hiện tại", "Lúc cảnh báo"].map((v) => (
+              <button
+                key={v}
+                aria-pressed={live === (v === "Hiện tại")}
+                onClick={() => mode(v === "Hiện tại")}
+              >
+                {v}
+              </button>
             ))}
-          </section>
+          </div>
+        )}
+        {!!hit.t && (
+          <div className="basis-metrics">
+            <div>
+              Giá {source}
+              <b
+                className={
+                  metrics?.change > 0
+                    ? "green"
+                    : metrics?.change < 0
+                      ? "red"
+                      : ""
+                }
+              >
+                {signed(metrics?.change)}
+              </b>
+            </div>
+            <div>
+              Vol {source}
+              <b>
+                {metrics?.vol == null ? "—" : "$" + volume.format(metrics.vol)}
+              </b>
+            </div>
+          </div>
+        )}
+        {live && !hit.plain && (
+          <SignalOptions filters={filters} choose={choose} />
         )}
         <button
           ref={button}
@@ -266,5 +212,91 @@ export function PriceChart({ hit }) {
         onMode={onMode}
       />
     </>
+  );
+}
+
+export function bookFilters(hit, candle = false) {
+  return {
+    recovery: !!(hit.basis || hit.pump),
+    price: !!hit.pump,
+    ob: !!(hit.orderbook || (candle && hit.basis)),
+    pump: false,
+  };
+}
+export function useSignals(hit, live, defaults) {
+  const [filters, choose] = useState(
+    () => defaults ?? initialFilters(hit.kind),
+  );
+  const [rows, setRows] = useState(null),
+    [failed, fail] = useState(false),
+    [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!live || hit.plain) return;
+    let timer, controller;
+    async function load() {
+      controller?.abort();
+      const task = (controller = new AbortController());
+      try {
+        const response = await fetch(
+          "/chart-signals?" + new URLSearchParams({ s: hit.s }),
+          { signal: task.signal },
+        );
+        if (!response.ok) throw Error();
+        const next = await response.json();
+        if (!task.signal.aborted) {
+          setRows(next);
+          fail(false);
+        }
+      } catch {
+        if (!task.signal.aborted) fail(true);
+      }
+    }
+    function refresh() {
+      clearTimeout(timer);
+      timer = setTimeout(load, 350);
+    }
+    function visible() {
+      if (!document.hidden) refresh();
+    }
+    load();
+    window.addEventListener("alert-change", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      controller?.abort();
+      clearTimeout(timer);
+      window.removeEventListener("alert-change", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [live, hit.s, attempt, hit.plain]);
+  const groups = useMemo(() => {
+    const list = live
+      ? groupSignals(rows ?? (hit.t ? [hit] : []), filters)
+      : groupSignals([hit], { [hit.kind]: true });
+    if (hit.kind === "depth") {
+      const label = ["Order Book 15m", "#ffc565"];
+      const same = list.find((row) => row.t === hit.t);
+      if (same) same.labels.push(label);
+      else list.push({ t: hit.t, labels: [label] });
+    }
+    return list;
+  }, [live, rows, filters, hit]);
+  return { filters, choose, groups, failed, retry };
+}
+export function SignalOptions({ filters, choose }) {
+  return (
+    <section className="signal-options" aria-label="Tín hiệu trên biểu đồ">
+      {Object.entries(types).map(([kind, [label, color]]) => (
+        <label key={kind} style={{ "--tone": color }}>
+          <input
+            type="checkbox"
+            checked={filters[kind]}
+            onChange={() => choose((old) => ({ ...old, [kind]: !old[kind] }))}
+          />
+          {label}
+        </label>
+      ))}
+    </section>
   );
 }

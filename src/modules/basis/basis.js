@@ -58,10 +58,10 @@ export function basis(
       throw e;
     }
   }
-  async function candles(s, side, end, limit) {
+  async function candles(s, side, end, limit, step = M) {
     const q = new URLSearchParams({
       [side === "f" ? "symbol" : "pair"]: s,
-      interval: "15m",
+      interval: step === M ? "15m" : "5m",
       limit,
       endTime: end - 1,
     });
@@ -70,8 +70,8 @@ export function basis(
     );
     if (!Array.isArray(data)) throw Error("Thiếu dữ liệu nến");
     return data.flatMap((k) => {
-      const t = Number(k[0]) + M;
-      return t % M === 0 &&
+      const t = Number(k[0]) + step;
+      return t % step === 0 &&
         t <= end &&
         +k[6] === t - 1 &&
         +k[4] > 0 &&
@@ -277,6 +277,29 @@ export function basis(
     ).get(kind, t, s);
     if (!row) throw Error("Cảnh báo đã hết hạn");
     if (!current) return JSON.parse(row.chart);
+    return linked(s, t, true);
+  }
+  async function linked(s, t, current) {
+    if (!current) {
+      const end = Math.floor(t / M) * M;
+      const [f, i] = await Promise.all(
+        ["f", "i"].map(async (side) => {
+          const values = await candles(s, side, end, 101);
+          // 5m and 10m past a quarter-hour: only use prices known at the trigger.
+          if (end !== t) {
+            const partial = await candles(s, side, t, 1, 300000);
+            if (partial.at(-1)?.[0] !== t)
+              throw Error("Thiếu dữ liệu tại tín hiệu.");
+            values.push([end + M, partial.at(-1)[1]]);
+          }
+          return values;
+        }),
+      );
+      const rows = merge(new Map(f), i);
+      if (rows.at(-1)?.t !== Math.ceil(t / M) * M)
+        throw Error("Thiếu dữ liệu tại tín hiệu.");
+      return rows;
+    }
     const end = boundary() + M;
     let cached = live.get(s);
     if (!cached || cached.end !== end || now() - cached.at >= 1800) {
@@ -290,5 +313,5 @@ export function basis(
     if (rows.at(-1)?.t !== end) throw Error("Đang chờ giá nến mới");
     return rows;
   }
-  return { configure, tick, view, chart };
+  return { configure, tick, view, chart, linked };
 }

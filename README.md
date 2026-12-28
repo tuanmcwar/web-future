@@ -1,4 +1,12 @@
-# Future 4.0.0-beta.20
+# Future 4.0.0-beta.21
+
+## Thay đổi trong beta.21
+
+- Cảnh báo có thêm tab Basis trước Volume cho biến động giá, Order Book Basis và Order Book. Bấm tên coin trong lịch sử để mở chi tiết.
+- Chi tiết Order Book có Chart và Basis trước Tường ±5%. Khi có nhiều tag, Lúc cảnh báo dùng tín hiệu mới nhất trong các nhóm tương ứng. Nếu không có mốc đã lưu thì chỉ xem hiện tại. MANUAL không có bộ lọc cảnh báo.
+- Basis mới mở Hiện tại, mặc định 50 nến 15m. Có thể chọn 20, 30, 50, 100. Từng nến có nhãn 10px. Trên màn hình hẹp, cuộn ngang để xem hết các nhãn.
+- PUMP bật sẵn Basis và PUMP. Chênh lệch tuyệt đối từ 0,5% có chấm trắng, từ 5% có chấm đỏ. Coin có cả BASIS và PUMP dùng ngưỡng PUMP. Riêng BASIS dùng màu theo logic Recovery. Nét nối Futures và Index dày bằng nửa đường Index, opacity 40%. Đường đánh dấu tín hiệu có opacity 50%.
+- Các tab Basis gốc vẫn dùng bố cục cũ. Biểu đồ mới cần dữ liệu Futures và Index từ Binance khi chưa có biểu đồ lưu sẵn. Không cần thay đổi biến môi trường hay chuyển đổi cơ sở dữ liệu.
 
 ## Thay đổi trong beta.20
 

@@ -59,3 +59,40 @@ export function placeLabels(points, ticks, height) {
   }
   return slots;
 }
+
+// Prefer the nearest clear spot above/below each pair, never discard a value.
+export function allLabels(points, h) {
+  const result = new Map();
+  for (const [k, p] of points.entries()) {
+    const near = points
+      .slice(0, k)
+      .map((q, j) => ({ x: q.x, y: result.get(j) }))
+      .filter((q) => p.x - q.x < 53);
+    const levels = [];
+    for (let y = 72; y < h - 98; y += 13) levels.push(y);
+    const cost = (y) => {
+      const outside = y <= p.top - 8 || y >= p.bottom + 15;
+      return (
+        Math.min(Math.abs(y - (p.top - 10)), Math.abs(y - (p.bottom + 18))) +
+        (outside ? 0 : 32)
+      );
+    };
+    levels.sort((a, b) => cost(a) - cost(b));
+    result.set(
+      k,
+      levels.find((y) => near.every((n) => Math.abs(n.y - y) >= 13)) ??
+        levels[0],
+    );
+  }
+  return result;
+}
+export function connector(hit, x, running, recovery = false) {
+  if (hit.kind === "price" || hit.pump) {
+    const gap = Math.abs(x.b);
+    return gap >= 5 ? "#ff7a88" : gap >= 0.5 ? "#fff" : null;
+  }
+  if (hit.plain) return null;
+  if (running) return "#ffcb62";
+  if (recovery || (x.t === hit.t && hit.kind === "recovery")) return "#54dfb6";
+  return x.b <= (hit.rule?.trigger ?? hit.trigger ?? -2) ? "#ff7a88" : null;
+}

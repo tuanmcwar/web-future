@@ -408,3 +408,21 @@
     line-height: 1.2;
   }
 }
+
+.basis-detail .linked-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 265px;
+  scrollbar-width: thin;
+}
+.linked-scroll .basis-label {
+  font-size: 10px;
+  stroke-width: 3px;
+}
+.linked-scroll .signal-layer {z-index:1}
+.linked-scroll .price-marker span {font-size:11px}
+@media (pointer:coarse){
+ .linked-scroll svg {touch-action:pan-x}
+}
+.workspace .book-detail.basis-detail main > .actions {margin-top:14px}
+.workspace .book-detail.basis-detail .basis-caption {margin-bottom:8px}
