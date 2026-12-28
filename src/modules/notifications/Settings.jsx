@@ -13,6 +13,7 @@ export function Settings({ section, select }) {
         <strong>Cài đặt</strong>
         <Tabs
           label="Cài đặt"
+          group="settings-tabs"
           items={{
             notices: "Thông báo",
             profile: "Tài khoản",

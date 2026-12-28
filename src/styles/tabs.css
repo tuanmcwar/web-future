@@ -105,3 +105,34 @@
     transition: none;
   }
 }
+
+.workspace .preferences .settings-tabs {
+  --min-cell: 0px;
+}
+@media (max-width: 900px) {
+  .workspace .preferences .alert-tabs strong {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .workspace .preferences .brand.alert-tabs {
+    height: 64px;
+    top: 2px;
+    width: calc(100vw - 62px);
+  }
+  .workspace .preferences .settings-tabs {
+    height: 64px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .workspace .preferences .settings-tabs > button[role="tab"] {
+    flex: 0 0 33.333%;
+    height: 32px;
+    border-bottom: 2px solid transparent;
+    border-radius: 5px 5px 0 0;
+  }
+  .workspace .preferences .settings-tabs > button[aria-selected="true"] {
+    border-bottom-color: var(--accent);
+  }
+  .workspace .settings-tabs::after { display: none; }
+}

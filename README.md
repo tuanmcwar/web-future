@@ -1,4 +1,9 @@
-# Future 4.0.0-beta.16
+# Future 4.0.0-beta.17
+
+## Thay đổi trong beta.17
+
+- Cài đặt hiển thị đủ năm tab, tự chia hai hàng trên màn hình rộng tối đa 520px.
+- Tab Chart của Cảnh báo và Basis mở ở Hiện tại · 15m. Bấm Lúc cảnh báo để xem lại tín hiệu. Biểu đồ đường trong tab Basis vẫn mở ở Lúc cảnh báo.
 
 ## Thay đổi trong beta.16
 

@@ -112,8 +112,7 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
   );
 }
 export function PriceChart({ hit }) {
-  const ob = hit.kind === "ob";
-  const [live, mode] = useState(ob),
+  const [live, mode] = useState(true),
     [frame, select] = useState("15m"),
     [armed, onMode] = useState(false),
     [signal, report] = useState(null);
@@ -124,10 +123,7 @@ export function PriceChart({ hit }) {
     <>
       <div className="row basis-tools price-tools">
         <div>
-          {(ob
-            ? ["Hiện tại", "Lúc cảnh báo"]
-            : ["Lúc cảnh báo", "Hiện tại"]
-          ).map((v) => (
+          {["Hiện tại", "Lúc cảnh báo"].map((v) => (
             <button
               key={v}
               aria-pressed={live === (v === "Hiện tại")}
