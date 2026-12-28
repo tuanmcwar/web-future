@@ -34,7 +34,7 @@ export default function Alerts(props) {
       {hit && (
         <Detail
           hit={hit}
-          close={() => show(null)}
+          close={props.target?.back ?? (() => show(null))}
           actions={props}
           coin={props.nodes.find((n) => n.id === hit.s)}
           HistoryPanel={props.HistoryPanel}

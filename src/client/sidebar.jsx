@@ -7,9 +7,11 @@ export const pages = {
   alerts: "Cảnh báo",
   search: "Tìm kiếm",
   trade: "Trade",
+  inbox: "Thông báo",
   settings: "Cài đặt",
 };
 const paths = {
+  inbox: "M3 14L6 4h12l3 10v6H3zM3 14h5l2 3h4l2-3h5",
   trade:
     "M5 3v5m0 8v5M2 8h6v8H2zM13 2v3m0 9v5M10 5h6v9h-6zM21 7v5m0 6v4M19 12h4v6h-4z",
   settings:
@@ -41,6 +43,7 @@ function Icon({ name }) {
   );
 }
 export function Sidebar({
+  unread,
   openAccount,
   page,
   go,
@@ -93,6 +96,11 @@ export function Sidebar({
             >
               <Icon name={id} />
               <span>{label}</span>
+              {id === "inbox" && unread > 0 && (
+                <b className="unread-count" title={unread + " chưa đọc"}>
+                  {unread > 99 ? "99+" : unread}
+                </b>
+              )}
             </button>
           ))}
           <div

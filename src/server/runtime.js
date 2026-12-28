@@ -1,3 +1,4 @@
+import { createInbox } from "../modules/notifications/inbox.js";
 import { makeBasisRatios } from "../modules/basis/basis-ratios.js";
 import { basis } from "../modules/basis/basis.js";
 import { notifications } from "../modules/notifications/notifications.js";
@@ -76,6 +77,9 @@ function save(a, t) {
   }
 }
 const notices = notifications(store.db, emit);
+const inbox = createInbox(store.db, emit);
+inbox.clean();
+setInterval(inbox.clean, 60000);
 setInterval(
   () => notices.tick().catch(() => console.warn("Lỗi xử lý thông báo")),
   500,
@@ -155,6 +159,7 @@ export {
   active,
   emit,
   notices,
+  inbox,
   depthView,
   sync,
   checkStreams,

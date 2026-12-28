@@ -15,6 +15,8 @@ export function useMarketEvents(setNodes) {
     es.onerror = () => setOnline(false);
     es.onmessage = (e) => {
       const a = JSON.parse(e.data);
+      if (a.inbox || a.notices || a.reset)
+        window.dispatchEvent(new Event("inbox-change"));
       if (a.notices)
         window.dispatchEvent(
           new CustomEvent("notices", {

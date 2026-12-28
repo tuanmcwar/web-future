@@ -20,7 +20,15 @@ const bookTabs = {
   volume: "Volume",
 };
 
-function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
+function Details({
+  signalTime,
+  coin,
+  nodes,
+  onChoose,
+  close,
+  act,
+  removeCoin,
+}) {
   const [tab, setTab] = useState("history");
   const wide = tab === "walls10";
   const [top, setTop] = useOption("wallTop", 5);
@@ -64,7 +72,7 @@ function Details({ coin, nodes, onChoose, close, act, removeCoin }) {
         {tab === "volume" ? (
           <Volume symbol={s} />
         ) : tab === "history" ? (
-          <History key={s} s={s} />
+          <History key={s} s={s} signalTime={signalTime} ob={!!signalTime} />
         ) : tab === "ratio" ? (
           <Analytics key={s} s={s} kind="ratio" />
         ) : (

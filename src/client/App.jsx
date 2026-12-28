@@ -1,3 +1,4 @@
+import { Inbox } from "../modules/notifications/Inbox.jsx";
 import { Links, BookMenu } from "../modules/orderbook/Links.jsx";
 import { applyPalette } from "../shared/themes.js";
 import { useTradeTags } from "../modules/orderbook/Tags.jsx";
@@ -96,7 +97,29 @@ function App() {
   const coin = nodes.find((n) => n.id === selected);
   const compact = !mobile && mini;
   useBookFocus(canvas, flow, coin, mobile);
+  const [unread, setUnread] = useState(0);
+  function openNotice(item) {
+    const { kind, s } = item;
+    const book = ["buy", "sell"].includes(kind);
+    const node = nodes.find((n) => n.id === s);
+    if ((book || kind === "ob") && (!node || !item.hasRecord)) return false;
+    go(
+      book ? "book" : ["pump", "recovery"].includes(kind) ? "basis" : "alerts",
+    );
+    focusHit({
+      kind,
+      hit: { ...item, fromInbox: true },
+      id: ++jumpId.current,
+      back: () => {
+        focusHit(null);
+        setPage("inbox");
+      },
+    });
+    if (book) open(node);
+    return true;
+  }
   function close() {
+    if (selected && page === "book") target?.back?.();
     select(null);
     if (prev.current) flow.current.setViewport(prev.current);
     prev.current = null;
@@ -196,6 +219,7 @@ function App() {
           }}
         />
         <Sidebar
+          unread={unread}
           openAccount={() => {
             chooseSettings("profile");
             go("settings");
@@ -272,6 +296,12 @@ function App() {
             remove={setDeleting}
           />
         </div>
+        <Inbox
+          active={page === "inbox"}
+          unread={unread}
+          setUnread={setUnread}
+          open={openNotice}
+        />
         {page === "trade" && (
           <Trade
             initialSymbol={target?.symbol}
@@ -330,6 +360,9 @@ function App() {
             )}
             {coin && (
               <Details
+                signalTime={
+                  target?.back && target.hit.s === coin.id ? target.hit.t : null
+                }
                 removeCoin={setDeleting}
                 nodes={nodes}
                 onChoose={select}

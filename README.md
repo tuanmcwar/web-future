@@ -1,4 +1,11 @@
-# Future 4.0.0-beta.17
+# Future 4.0.0-beta.18
+
+## Thông báo trên sidebar
+
+- Hộp thư lưu các tín hiệu mới trong 7 ngày kể từ mốc tín hiệu, theo loại đã bật ở **Cài đặt → Thông báo → Web**. Máy chủ vẫn ghi tin khi đóng trình duyệt. Không nhập lại cảnh báo trước khi nâng cấp, tin chỉ gửi Telegram hay thông báo giao dịch.
+- Tìm theo coin, lọc loại tin, chuyển giữa Tất cả và Chưa đọc. Mỗi trang tối đa 20 tin, giờ Việt Nam. Chấm bên trái đổi trạng thái đọc. Nút **Đánh dấu tất cả đã đọc** áp dụng cho cả hộp thư, kể cả tin ngoài bộ lọc.
+- Bấm tin để mở đúng thời điểm tín hiệu trong Basis, Cảnh báo hoặc Order Book. Đóng bằng × hoặc Esc để về danh sách. Khi lịch sử Order Book không còn, hộp thư vẫn hiển thị số liệu đã lưu.
+- Dùng lại SQLite hoặc Turso hiện tại. Bảng web_inbox được tạo tự động, không cần biến môi trường mới. Không thay đổi lịch quét hay cách gửi Telegram.
 
 ## Thay đổi trong beta.17
 

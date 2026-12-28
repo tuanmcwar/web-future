@@ -112,7 +112,7 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
   );
 }
 export function PriceChart({ hit }) {
-  const [live, mode] = useState(true),
+  const [live, mode] = useState(!(hit.fromInbox && hit.kind === "price")),
     [frame, select] = useState("15m"),
     [armed, onMode] = useState(false),
     [signal, report] = useState(null);

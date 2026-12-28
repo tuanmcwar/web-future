@@ -236,7 +236,7 @@ function Panel({ kind, nodes, HistoryPanel, ...actions }) {
       {hit && (
         <Detail
           hit={hit}
-          close={() => show(null)}
+          close={actions.target?.back ?? (() => show(null))}
           actions={actions}
           coin={nodes.find((n) => n.id === hit.s)}
           HistoryPanel={HistoryPanel}

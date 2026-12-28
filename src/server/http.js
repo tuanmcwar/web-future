@@ -25,6 +25,7 @@ import {
   active,
   emit,
   notices,
+  inbox,
   depthView,
   sync,
   checkStreams,
@@ -154,6 +155,7 @@ const server = createServer(async (req, res) => {
             404,
           );
     }
+    if (path === "/inbox" && req.method === "GET") return reply(inbox.view(q));
     if (path === "/ob-alerts" && req.method === "GET")
       return reply(depthView(q.get("page"), true));
     if (path === "/depth-alerts" && req.method === "GET")
@@ -276,6 +278,8 @@ const server = createServer(async (req, res) => {
       return reply({}, 404);
     const input = await readPayload(req);
     if (!valid()) return reply({}, 401);
+    if (input.op === "inboxRead" || input.op === "inboxReadAll")
+      return reply(inbox.mark(input));
     if (["tradeBotView", "tradeBotSave", "tradeBotTest"].includes(input.op)) {
       if (!auth.isAdmin(session))
         return reply({ error: "Chỉ Admin được cấu hình bot." }, 403);
