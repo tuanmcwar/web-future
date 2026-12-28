@@ -1,10 +1,11 @@
-import {chartColor} from "../../shared/themes.js";
+import { chartColor } from "../../shared/themes.js";
 import {
   createChart,
   CandlestickSeries,
   CrosshairMode,
 } from "lightweight-charts";
-import { chartSteps, signalIndex } from "./chart-values.js";
+import { markerLayer } from "./markers.js";
+import { chartSteps } from "./chart-values.js";
 import { precision, paintLegend } from "./legend.js";
 import { vietnamIso } from "../../shared/format.js";
 import { chartFeed } from "./chart-feed.js";
@@ -26,7 +27,6 @@ export function mountChart({
 }) {
   const step = chartSteps[frame],
     el = plot.querySelector(".price-host"),
-    mark = plot.querySelector(".price-marker"),
     info = plot.parentElement.querySelector(".price-legend span");
   const chart = createChart(el, {
     autoSize: true,
@@ -121,22 +121,17 @@ export function mountChart({
     hover = e.seriesData.get(series)?.time ?? null;
     legend();
   });
+  const markers = markerLayer(
+    plot.querySelector(".signal-layer"),
+    scale,
+    step,
+    hit,
+    stamp,
+  );
   function paint() {
     frameId = 0;
     if (!active || !bars.length) return;
-    const idx = signalIndex(bars, hit.t, step);
-    const left =
-      idx == null ? null : scale.logicalToCoordinate(Math.floor(idx));
-    const right =
-      idx == null ? null : scale.logicalToCoordinate(Math.ceil(idx));
-    const x =
-      left == null || right == null ? null : left + (right - left) * (idx % 1);
-    mark.hidden = x == null || x < 0 || x > scale.width();
-    if (!mark.hidden) {
-      mark.style.left = x + "px";
-      mark.style.bottom = scale.height() + "px";
-      mark.classList.toggle("left-label", x > scale.width() - 150 && x > 125);
-    }
+    markers.draw(bars);
     ruler.draw();
   }
   function schedule() {
@@ -198,12 +193,17 @@ export function mountChart({
   plot.addEventListener("pointerup", schedule, opts);
   return {
     retry: feed.retry,
+    setMarkers(groups) {
+      markers.set(groups);
+      schedule();
+    },
     dispose() {
       active = false;
       events.abort();
       feed.dispose();
       ruler.dispose();
       cancelAnimationFrame(frameId);
+      markers.set([]);
       chart.remove();
       bars = [];
     },

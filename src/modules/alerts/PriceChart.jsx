@@ -1,10 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
+import { groupSignals, types, initialFilters } from "./markers.js";
+import React, { useMemo, useEffect, useRef, useState } from "react";
 import { chartSteps } from "./chart-values.js";
-import { mountChart, stamp } from "./candle-view.js";
+import { mountChart } from "./candle-view.js";
 import { signed, volume } from "./format.js";
 import "./price-chart.css";
 
-function Plot({ armed, hit, frame, live, report, button, onMode }) {
+function Plot({ groups, armed, hit, frame, live, report, button, onMode }) {
   const plot = useRef(),
     engine = useRef();
   const [message, setMessage] = useState("Đang tải nến…"),
@@ -43,6 +44,9 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
     engine.current = view;
     return () => view.dispose();
   }, [frame, live, hit, retry, report, button, onMode]);
+  useEffect(() => {
+    engine.current.setMarkers(groups);
+  }, [groups, retry, hit]);
   return (
     <>
       <div className="price-canvas">
@@ -59,16 +63,7 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
           aria-label="Biểu đồ nến. Nhấn để bật thu phóng, Shift và kéo để đo."
         >
           <div className="price-host" />
-          <div className="price-marker" hidden>
-            <b>
-              {hit.kind === "price"
-                ? "Cảnh báo " + hit.frame
-                : hit.kind === "ob"
-                  ? "Order Book Basis 15m"
-                  : "Basis 15m"}
-            </b>
-            <span>{stamp(hit.t / 1000)}</span>
-          </div>
+          <div className="signal-layer" aria-hidden="true" />
           <div className="ruler-region" hidden />
           <div className="ruler-card" hidden>
             <output />
@@ -117,6 +112,57 @@ export function PriceChart({ hit }) {
     [armed, onMode] = useState(false),
     [signal, report] = useState(null);
   const button = useRef();
+  const [filters, choose] = useState(() => initialFilters(hit.kind));
+  const [rows, setRows] = useState(null),
+    [failed, fail] = useState(false),
+    [attempt, retry] = useState(0);
+  useEffect(() => {
+    if (!live) return;
+    let timer, controller;
+    async function load() {
+      controller?.abort();
+      const task = (controller = new AbortController());
+      try {
+        const response = await fetch(
+          "/chart-signals?" + new URLSearchParams({ s: hit.s }),
+          { signal: task.signal },
+        );
+        if (!response.ok) throw Error();
+        const next = await response.json();
+        if (!task.signal.aborted) {
+          setRows(next);
+          fail(false);
+        }
+      } catch {
+        if (!task.signal.aborted) fail(true);
+      }
+    }
+    function refresh() {
+      clearTimeout(timer);
+      timer = setTimeout(load, 350);
+    }
+    function visible() {
+      if (!document.hidden) refresh();
+    }
+    load();
+    window.addEventListener("alert-change", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", visible);
+    return () => {
+      controller?.abort();
+      clearTimeout(timer);
+      window.removeEventListener("alert-change", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", visible);
+    };
+  }, [live, hit.s, attempt]);
+  const groups = useMemo(
+    () =>
+      live
+        ? groupSignals(rows ?? [hit], filters)
+        : groupSignals([hit], { [hit.kind]: true }),
+    [live, rows, filters, hit],
+  );
   const source = hit.kind === "price" ? hit.frame : "15m";
   const metrics = hit.kind === "price" ? hit : signal;
   return (
@@ -151,6 +197,25 @@ export function PriceChart({ hit }) {
             </b>
           </div>
         </div>
+        {live && (
+          <section
+            className="signal-options"
+            aria-label="Tín hiệu trên biểu đồ"
+          >
+            {Object.entries(types).map(([kind, [label, color]]) => (
+              <label key={kind} style={{ "--tone": color }}>
+                <input
+                  type="checkbox"
+                  checked={filters[kind]}
+                  onChange={() =>
+                    choose((old) => ({ ...old, [kind]: !old[kind] }))
+                  }
+                />
+                {label}
+              </label>
+            ))}
+          </section>
+        )}
         <button
           ref={button}
           type="button"
@@ -183,7 +248,14 @@ export function PriceChart({ hit }) {
           ))}
         </div>
       </div>
+      {live && failed && (
+        <div className="warn">
+          Chưa cập nhật được mốc cảnh báo.{" "}
+          <button onClick={() => retry((x) => x + 1)}>Thử lại</button>
+        </div>
+      )}
       <Plot
+        groups={groups}
         armed={armed}
         key={frame + live}
         hit={hit}

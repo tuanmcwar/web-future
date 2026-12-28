@@ -44,32 +44,93 @@
   position: absolute;
   inset: 0;
 }
-.price-marker {
+.signal-layer {
   position: absolute;
-  top: 0;
+  inset: 0;
   z-index: 2;
   pointer-events: none;
-  border-left: 1px dashed var(--accent);
+  overflow: hidden;
 }
-.price-marker :is(b, span) {
+.signal-layer .price-marker {
   position: absolute;
-  left: 5px;
-  top: 6px;
+  top: 0;
+  width: 0;
+}
+.signal-layer .price-marker::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 1px;
+  background: var(--dashes);
+  opacity: 0.5;
+}
+.signal-layer .price-marker :is(b, span) {
+  position: absolute;
+  z-index: 1;
   white-space: nowrap;
-  font-size: 12px;
-  color: var(--text);
-  padding: 4px 7px;
-  background: var(--selected);
-  border: 1px solid var(--focus);
+  font:
+    12px/15px "Segoe UI",
+    Arial,
+    sans-serif;
+  padding: 4px 6px;
+  border: 1px solid color-mix(in srgb, var(--tone) 46%, transparent);
   border-radius: 5px;
+  color: #f5faff;
+  background: color-mix(in srgb, var(--tone) 19%, #091520);
 }
-.price-marker span {
-  top: auto;
-  bottom: 5px;
+.signal-layer .price-marker b {
+  font-weight: 600;
 }
-.price-marker.left-label :is(b, span) {
-  left: auto;
-  right: 6px;
+.basis-detail .basis-tools.price-tools {
+  flex-wrap: wrap;
+}
+.basis-detail .price-tools .signal-options {
+  width: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 7px 14px;
+  margin: 0 auto;
+  border: 0;
+  padding: 4px;
+  background: none;
+}
+.signal-options label {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  white-space: nowrap;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.signal-options label:has(:checked) {
+  color: var(--text);
+}
+.signal-options input[type="checkbox"] {
+  margin: 0;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  appearance: auto;
+  accent-color: var(--tone);
+  cursor: pointer;
+}
+@container (max-width:1150px) {
+  .basis-detail .price-tools .signal-options {
+    order: 4;
+    flex: 1 0 100%;
+  }
+}
+@container (max-width:430px) {
+  .basis-detail .price-tools .signal-options {
+    gap: 6px 9px;
+  }
+  .signal-options label {
+    font-size: 12px;
+    gap: 4px;
+  }
 }
 .price-status {
   position: absolute;
@@ -123,7 +184,7 @@
 }
 .price-canvas.interactive {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb,var(--accent) 38%,transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
 }
 .price-plot.measuring,
 .price-plot.measuring * {
@@ -158,7 +219,7 @@
   width: max-content;
   max-width: 95%;
   text-align: center;
-  background: color-mix(in srgb,var(--raised) 93%,transparent);
+  background: color-mix(in srgb, var(--raised) 93%, transparent);
   border-radius: 6px;
   color: var(--soft);
   font-size: 12px;
@@ -184,7 +245,7 @@
   border: 1px solid var(--measure);
   border-radius: 8px;
   padding: 8px 30px 8px 10px;
-  background: color-mix(in srgb,var(--shell) 94%,transparent);
+  background: color-mix(in srgb, var(--shell) 94%, transparent);
   white-space: pre-line;
   max-width: 100%;
   box-shadow: 0 4px 16px #0003;

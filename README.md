@@ -1,4 +1,11 @@
-# Future 4.0.0-beta.19
+# Future 4.0.0-beta.20
+
+## Thay đổi trong beta.20
+
+- Trong Chart → Hiện tại, chọn các tín hiệu đã lưu của cùng coin trong 7 ngày qua. Các đường nét đứt có opacity 50%. Basis màu xanh da trời, OB Basis trắng, PUMP xanh lá và Basis Pump tím.
+- Mở Basis Recovery sẽ bật Basis và OB Basis. Mở biến động giá sẽ bật PUMP và Basis. Mở OB Basis hoặc Basis Pump chỉ bật loại tương ứng.
+- Chuyển khung nến vẫn giữ bộ lọc. Mốc trùng giờ dùng các nét màu xen kẽ. Khi thiếu chỗ, chart ẩn bớt nhãn để tránh chồng chữ. Kéo hoặc zoom để xem các mốc trong vùng nến đã tải, tối đa 1.000 nến.
+- Lúc cảnh báo chỉ đánh dấu tín hiệu đang xem. Không cần thay đổi cấu hình hoặc dữ liệu khi nâng cấp.
 
 ## Thay đổi trong beta.19
 

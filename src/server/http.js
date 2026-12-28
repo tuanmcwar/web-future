@@ -1,4 +1,4 @@
-import { latestHit } from "../modules/alerts/latest.js";
+import { latestHit, chartSignals } from "../modules/alerts/latest.js";
 import { outboundIP } from "../modules/account/outbound-ip.js";
 import { tradingDesk } from "../modules/trade/real.js";
 import { exchange } from "../modules/trade/real-api.js";
@@ -146,6 +146,8 @@ const server = createServer(async (req, res) => {
       if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
       return reply(await multiVolume(coin));
     }
+    if (path === "/chart-signals" && req.method === "GET")
+      return reply(chartSignals(store.db, symbolOf(q.get("s"))));
     if (path === "/latest-hit" && req.method === "GET") {
       const row = latestHit(store.db, symbolOf(q.get("s")), q.get("tag"));
       return row

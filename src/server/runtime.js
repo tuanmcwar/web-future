@@ -22,6 +22,7 @@ const basisApp = basis(store, {
   stream,
   get,
   notify(result, s) {
+    emit({ alerts: true });
     if (result === "added" && active.has(s)) {
       active.get(s).stop();
       active.delete(s);
