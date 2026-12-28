@@ -71,7 +71,7 @@ export function Trade(props) {
           <span role="status">
             {ledger.error ? "Chờ kết nối" : "Đang tải tài khoản…"}
           </span>
-          <button onClick={props.openSettings}>⚙　Cài đặt Trading</button>
+          <button onClick={props.openSettings}>⚙　Cài đặt Trade</button>
         </section>
       </div>
     );
@@ -283,7 +283,7 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
             </strong>
           </div>
         ))}
-        <button onClick={openSettings}>⚙　Cài đặt Trading</button>
+        <button onClick={openSettings}>⚙　Cài đặt Trade</button>
       </section>
       <TradeNotices
         ledger={ledger}

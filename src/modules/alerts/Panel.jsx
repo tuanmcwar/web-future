@@ -189,8 +189,8 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
                       value={form.direction}
                       onChange={(e) => change({ direction: e.target.value })}
                     >
-                      <option value="up">Tăng &gt;</option>
-                      <option value="down">Giảm &gt;</option>
+                      <option value="up">Tăng</option>
+                      <option value="down">Giảm</option>
                     </select>
                   </label>
                 </>
@@ -429,7 +429,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
                     aria-label={"Cảnh báo " + day(t) + " " + clock(t)}
                     tabIndex={0}
                   >
-                    <table>
+                    <table className={depth ? "depth-history" : "price-history"}>
                       <thead>
                         <tr>
                           <th scope="col">Coin</th>

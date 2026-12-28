@@ -30,7 +30,7 @@ export function tradeChannel(db, env) {
       !/^\d+:[a-zA-Z0-9_-]{20,120}$/.test(token) ||
       !/^(-?\d{1,20}|@[a-zA-Z0-9_]{4,32})$/.test(channel)
     )
-      throw Error("Kiểm tra Bot Token và Chat ID Trading.");
+      throw Error("Kiểm tra Bot Token và Chat ID Trade.");
     if (
       (channel !== pair?.channel || token !== pair?.token) &&
       db
@@ -41,7 +41,7 @@ export function tradeChannel(db, env) {
       !input.redirect
     )
       throw Error(
-        "Còn tin Trading chờ gửi. Xác nhận chuyển các tin này trước khi lưu.",
+        "Còn tin Trade chờ gửi. Xác nhận chuyển các tin này trước khi lưu.",
       );
     const encrypted = seal({ token, channel }, key, aad);
     db.prepare("INSERT OR REPLACE INTO notify_config VALUES(2,?)").run(

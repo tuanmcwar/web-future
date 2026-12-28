@@ -19,7 +19,7 @@ export function Settings({ section, select }) {
             profile: "Tài khoản",
             security: "Bảo mật",
             appearance: "Giao diện",
-            trading: "Trading",
+            trading: "Trade",
           }}
           value={section}
           change={select}

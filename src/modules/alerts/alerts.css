@@ -134,15 +134,53 @@
 .alerts section > div:last-of-type .alert-grid {
   margin-bottom: 0;
 }
+/* Share the same column geometry across independent time groups. */
 .alert-grid table {
+  table-layout: fixed;
+  text-align: center;
+  min-width: 1000px;
   border-collapse: separate;
   border-spacing: 0;
+}
+.alert-grid table.pump-history {
+  min-width: 800px;
+}
+.alert-grid table.price-history {
+  min-width: 900px;
+}
+.alert-grid table.depth-history {
+  min-width: 1080px;
+}
+.alert-grid th:first-child {
+  width: clamp(200px, 22%, 300px);
+}
+.alert-grid th:last-child {
+  width: 136px;
+}
+.alert-grid .depth-history th:nth-child(4),
+.alert-grid .depth-history th:nth-child(5) {
+  width: 21%;
+}
+.alert-grid td:first-child,
+.alert-grid th,
+.alert-grid .depth-history td:nth-child(4),
+.alert-grid .depth-history td:nth-child(5) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.alert-grid td:first-child :is(.price-name, .basis-name, strong) {
+  max-width: 100%;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .alert-grid :is(th, td) {
   padding: 10px 12px;
   white-space: nowrap;
 }
 .alert-grid th {
+  white-space: normal;
   background: var(--raised);
 }
 .alert-grid td {
@@ -248,7 +286,7 @@
 }
 .hit-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
 }
 .alert-grid .hit-actions button {

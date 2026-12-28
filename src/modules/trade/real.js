@@ -409,7 +409,7 @@ export function tradingDesk(
     writing = false;
   function active() {
     const { mode, revision } = account.selected();
-    if (!mode) throw Error("Chọn và lưu tài khoản tại Cài đặt → Trading.");
+    if (!mode) throw Error("Chọn và lưu tài khoản tại Cài đặt → Trade.");
     if (current?.revision !== revision) {
       current?.stream?.stop();
       const pair = account.credentials(mode);
@@ -641,7 +641,7 @@ export function tradingDesk(
         const { mode, revision } = input;
         check(
           revision === account.selected().revision,
-          "Cài đặt đã thay đổi. Mở lại tab Trading.",
+          "Cài đặt đã thay đổi. Mở lại tab Trade.",
         );
         let pair, multi;
         if (cmd !== "remove") {

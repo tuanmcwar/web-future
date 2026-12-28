@@ -1,3 +1,4 @@
+import { groupOf } from "./layout.js";
 import { Tags } from "./Tags.jsx";
 import Copy from "../../client/components/copy.jsx";
 import React, { useContext } from "react";
@@ -144,6 +145,11 @@ function Card({ id, data }) {
         .join(" ")}
     >
       {alarm && runningLight}
+      {!selected && ["BASIS", "PUMP"].map((group) =>
+        data.tags?.some((tag) => groupOf(tag) === group) ? (
+          <span key={group} className={"wire-dot wire-" + group} aria-hidden="true" />
+        ) : null,
+      )}
       <div className="row">
         <h3>
           <i>▥</i>

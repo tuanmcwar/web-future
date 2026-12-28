@@ -206,13 +206,13 @@ function TradingBot() {
   }
   return (
     <form className="trade-api" onSubmit={submit} autoComplete="off">
-      <h2>Telegram · Trading</h2>
+      <h2>Telegram · Trade</h2>
       <p>
         {state?.locked
           ? "Không thể giải mã bot. Kiểm tra TRADING_MASTER_KEY."
           : state?.configured
-            ? "Đang dùng bot riêng cho Trading."
-            : "Chưa có bot riêng. Trading dùng kênh chung nếu đã bật."}{" "}
+            ? "Đang dùng bot riêng cho Trade."
+            : "Chưa có bot riêng. Trade dùng kênh chung nếu đã bật."}{" "}
         {state && !state.ready
           ? "Cần TRADING_MASTER_KEY để lưu bot riêng."
           : ""}
@@ -225,7 +225,7 @@ function TradingBot() {
             autoComplete="new-password"
             type="password"
             placeholder={
-              state?.configured ? "Để trống để giữ token" : "Token bot Trading"
+              state?.configured ? "Để trống để giữ token" : "Token bot Trade"
             }
           />
         </label>
@@ -264,7 +264,7 @@ function TradingBot() {
         </button>
         <label>
           <input style={{ width: "auto" }} type="checkbox" name="redirect" />{" "}
-          Chuyển cả tin Trading đang chờ sang bot mới
+          Chuyển cả tin Trade đang chờ sang bot mới
         </label>
         <span role="status">{msg}</span>
       </div>

@@ -182,7 +182,7 @@ function Panel({ kind, nodes, HistoryPanel, ...actions }) {
                 <span>{list.length} coin</span>
               </div>
               <div className="alert-grid">
-                <table>
+                <table className={pump ? "pump-history" : "recovery-history"}>
                   <thead>
                     <tr>
                       <th>Coin</th>

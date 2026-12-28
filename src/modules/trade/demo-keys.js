@@ -115,7 +115,7 @@ export function demoKeys(
     try {
       const previous = read();
       if (input.revision !== (previous?.revision || ""))
-        throw Error("Cấu hình đã thay đổi. Mở lại tab Trading.");
+        throw Error("Cấu hình đã thay đổi. Mở lại tab Trade.");
       let old;
       if (previous) {
         try {

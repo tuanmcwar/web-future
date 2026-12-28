@@ -234,9 +234,9 @@ export function notifications(db, emit, post = fetch, env = process.env) {
     if (input.op === "tradeBotTest") {
       const dest = trading.destination(config);
       if (!dest || !trading.view().configured)
-        throw Error("Lưu bot Trading riêng trước.");
+        throw Error("Lưu bot Trade riêng trước.");
       await send(
-        { text: "✅ Future · Trading · Kết nối thành công" },
+        { text: "✅ Future · Trade · Kết nối thành công" },
         null,
         dest,
       );

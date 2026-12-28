@@ -1,4 +1,10 @@
-# Future 4.0.0-beta.18
+# Future 4.0.0-beta.19
+
+## Thay đổi trong beta.19
+
+- Đồng bộ độ rộng cột giữa các nhóm lịch sử Basis và Cảnh báo. Coin căn trái, số liệu và thao tác căn giữa.
+- Điều kiện hiển thị Tăng hoặc Giảm. Tab giao dịch trong Cài đặt đổi tên thành Trade.
+- Order Book có chấm trắng 6px tại điểm nối dây trên mỗi box, bên trái cho BASIS và bên phải cho PUMP.
 
 ## Thông báo trên sidebar
 
@@ -40,7 +46,7 @@
 - Multi-Assets hiển thị tổng số dư, số dư khả dụng, ký quỹ và PnL mở của toàn tài khoản theo USD. Lệnh mới dùng CROSS. Nếu chưa xác minh được CROSS cho cặp đang chọn, web sẽ chặn mở lệnh.
 - Phiếu lệnh và giới hạn vẫn theo USDT. Web ước tính số khả dụng theo chỉ số USDTUSD của Binance. Khi thiếu chỉ số, web dùng số khả dụng do Binance trả về cho USDT. Nếu thiếu cả hai, web chặn mở lệnh.
 - Single Asset dùng số dư USDT và giữ lựa chọn CROSS hoặc ISOLATED đã lưu.
-- Nâng cấp từ beta.8 không cần thêm biến môi trường. Giữ nguyên TRADING_MASTER_KEY và cơ sở dữ liệu. Sau khi khởi động lại, tải lại trang và vào Cài đặt → Trading để kiểm tra kết nối. Nếu lần lưu trước thất bại, nhập và lưu lại khóa đúng môi trường.
+- Nâng cấp từ beta.8 không cần thêm biến môi trường. Giữ nguyên TRADING_MASTER_KEY và cơ sở dữ liệu. Sau khi khởi động lại, tải lại trang và vào Cài đặt → Trade để kiểm tra kết nối. Nếu lần lưu trước thất bại, nhập và lưu lại khóa đúng môi trường.
 
 ## Bảo mật · IP máy chủ
 
@@ -48,7 +54,7 @@ Khi Admin mở Cài đặt → Bảo mật, máy chủ hỏi ipify về IPv4 k�
 
 ## Binance Futures · Một tài khoản đang dùng
 
-Trong **Cài đặt → Trading → Binance Futures**, chọn môi trường trước khi nhập API. Web dùng cùng một giao diện Trade cho hai môi trường.
+Trong **Cài đặt → Trade → Binance Futures**, chọn môi trường trước khi nhập API. Web dùng cùng một giao diện Trade cho hai môi trường.
 
 | Ô Demo | Nơi nhận lệnh | Tag |
 | --- | --- | --- |
@@ -77,7 +83,7 @@ Dùng HTTPS khi triển khai công khai. Dùng khóa riêng có giới hạn IP,
 ## Trade · Chức năng và giới hạn
 
 - Tab Trade lấy nến, số dư, lệnh, vị thế, lịch sử, phí và Funding từ môi trường đang chọn. Biểu đồ mặc định M15. Entry có giá đóng M15 trước lúc chọn coin, nhập giá và Market.
-- Cài đặt Telegram Trading áp dụng cho cả hai môi trường. Tin có tên môi trường. Bật trước khi đặt lệnh để theo dõi TP/SL do web tạo. Máy chủ kiểm tra lần lượt các lệnh bảo vệ của tài khoản đang chọn. Khi chuyển tài khoản, kiểm tra thông báo của tài khoản cũ tạm dừng cho đến khi chọn lại đúng khóa. Nếu API gián đoạn, cần đối chiếu trực tiếp trên Binance.
+- Cài đặt Telegram Trade áp dụng cho cả hai môi trường. Tin có tên môi trường. Bật trước khi đặt lệnh để theo dõi TP/SL do web tạo. Máy chủ kiểm tra lần lượt các lệnh bảo vệ của tài khoản đang chọn. Khi chuyển tài khoản, kiểm tra thông báo của tài khoản cũ tạm dừng cho đến khi chọn lại đúng khóa. Nếu API gián đoạn, cần đối chiếu trực tiếp trên Binance.
 - Trước khi vào lệnh, web có thể đổi chế độ ký quỹ và đòn bẩy của mã trên sàn. Thay đổi này có thể còn hiệu lực kể cả khi Entry thất bại. Không mở chồng vị thế cùng mã. Khối lượng làm tròn xuống theo bước sàn, giá làm tròn theo tick. Giá Market thực tế có thể khác giá xem trước.
 - Entry Market hoặc Limit GTC. Lệnh chờ cho hủy Limit thường không có cờ reduceOnly. Web không tự hủy lệnh ngoài khi đóng.
 - **Entry và bảo vệ là các yêu cầu riêng.** Khi nhận được kết quả khớp, web gửi SL rồi TP theo giá khớp trung bình. Cả hai kích hoạt theo Mark Price. Market dùng closePosition. Limit dùng reduceOnly với giá đặt bằng mức kích hoạt, có thể không khớp. Lỗi mạng, dừng máy chủ hoặc sàn từ chối có thể khiến vị thế thiếu bảo vệ. Kiểm tra ngay trên Binance. Nếu chưa rõ kết quả, không gửi lại trước khi kiểm tra.

@@ -115,7 +115,7 @@ article .source-tags {
 .card-history :nth-child(3n) {
   text-align: right;
 }
-.react-flow__node article.depth-alarm {
+.react-flow__node article {
   position: relative;
 }
 .depth-led {
@@ -142,3 +142,19 @@ article .source-tags {
     box-shadow: 0 0 0 2px #ff354f, 0 0 12px #ff263f99;
   }
 }
+
+/* Center the connection on the 1px card border, above the alarm stroke. */
+.wire-dot {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 3px #ffffff30, 0 0 7px #ffffff66;
+  pointer-events: none;
+  z-index: 1;
+}
+.wire-BASIS { left: -3.5px; }
+.wire-PUMP { right: -3.5px; }
