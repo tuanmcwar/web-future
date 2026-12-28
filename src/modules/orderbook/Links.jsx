@@ -103,7 +103,7 @@ export function BookMenu({ value, close, act, remove }) {
       role="menu"
       style={{
         left: Math.max(0, Math.min(x, innerWidth - 214)),
-        top: Math.max(0, Math.min(y, innerHeight - 192)),
+        top: Math.max(0, Math.min(y, innerHeight - 244)),
       }}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -126,6 +126,17 @@ export function BookMenu({ value, close, act, remove }) {
               ＋ Thêm vào {g}
             </button>
           ))}
+          {n.data.pausedHit && (
+            <button
+              style={{ color: "#ffac54" }}
+              onClick={() => {
+                close();
+                act("obPause", n.id, { paused: false });
+              }}
+            >
+              Xóa tag ORDERBOOK
+            </button>
+          )}
           <button
             className="red"
             onClick={() => {

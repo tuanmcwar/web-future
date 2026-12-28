@@ -1,3 +1,4 @@
+import { latestHit } from "../modules/alerts/latest.js";
 import { outboundIP } from "../modules/account/outbound-ip.js";
 import { tradingDesk } from "../modules/trade/real.js";
 import { exchange } from "../modules/trade/real-api.js";
@@ -144,6 +145,15 @@ const server = createServer(async (req, res) => {
       if (!/^[A-Z0-9]{1,20}$/.test(coin)) return reply({}, 400);
       return reply(await multiVolume(coin));
     }
+    if (path === "/latest-hit" && req.method === "GET") {
+      const row = latestHit(store.db, symbolOf(q.get("s")), q.get("tag"));
+      return row
+        ? reply(row)
+        : reply(
+            { error: "Chưa có tín hiệu tương ứng trong 7 ngày gần nhất." },
+            404,
+          );
+    }
     if (path === "/ob-alerts" && req.method === "GET")
       return reply(depthView(q.get("page"), true));
     if (path === "/depth-alerts" && req.method === "GET")
@@ -160,13 +170,23 @@ const server = createServer(async (req, res) => {
         t = Number(q.get("t")),
         kind = q.get("kind") || "price";
       const exists =
-        kind === "price"
+        kind === "ob"
           ? store.db
-              .prepare("SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?")
-              .get(q.get("source"), t, s)
-          : store.db
-              .prepare("SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?")
-              .get(kind, t, s);
+              .prepare(
+                "SELECT 1 FROM ob_hits WHERE s=? AND t=? UNION ALL SELECT 1 FROM ob_pause WHERE s=? AND t=?",
+              )
+              .get(s, t, s, t)
+          : kind === "price"
+            ? store.db
+                .prepare(
+                  "SELECT 1 FROM price_hits WHERE frame=? AND t=? AND s=?",
+                )
+                .get(q.get("source"), t, s)
+            : store.db
+                .prepare(
+                  "SELECT 1 FROM basis_hits WHERE kind=? AND t=? AND s=?",
+                )
+                .get(kind, t, s);
       if (!exists) return reply({ error: "Không tìm thấy tín hiệu." }, 404);
       if (path === "/price-chart") {
         const page = {
@@ -289,7 +309,8 @@ const server = createServer(async (req, res) => {
       return reply(depthView(0, true));
     }
     if (input.op === "obPause") {
-      ob.pause(symbolOf(input.name), input.paused);
+      ob.pause(symbolOf(input.name), input.paused, input.at);
+      emit({ coins: store.cards(), alerts: true });
       return reply(depthView(input.page, true));
     }
     if (input.op === "depthSettings") {

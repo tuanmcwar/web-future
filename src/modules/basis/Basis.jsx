@@ -30,7 +30,9 @@ function Panel({ kind, nodes, HistoryPanel, ...actions }) {
     [page, move] = useState(1),
     [err, error] = useState(""),
     [msg, note] = useState(""),
-    [hit, show] = useState(),
+    [hit, show] = useState(
+      actions.target?.hit?.kind === kind ? actions.target.hit : null,
+    ),
     [saving, save] = useState(false);
   const pump = kind === "pump";
   useEffect(() => {

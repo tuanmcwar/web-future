@@ -61,7 +61,7 @@ function Preview({ real, p, cancel, accept }) {
 }
 export function Trade(props) {
   const ledger = useTrading();
-  const [symbol, coin] = useState("BTCUSDT");
+  const [symbol, coin] = useState(props.initialSymbol || "BTCUSDT");
   if (!ledger.mode)
     return (
       <div className="trade-page">

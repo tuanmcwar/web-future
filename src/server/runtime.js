@@ -71,6 +71,7 @@ function save(a, t) {
   if (saveDepth(a, t, store)) {
     const hit = depth.evaluate(a.s, t),
       basisHit = ob.evaluate(a.s, t);
+    if (basisHit) emit({ coins: store.cards() });
     emit({ history: a.s, latest: store.latest(a.s), alerts: hit || basisHit });
   }
 }

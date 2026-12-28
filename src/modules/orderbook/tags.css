@@ -1,0 +1,66 @@
+.source-tags [role="button"] {
+  cursor: pointer;
+}
+.source-tags [role="button"]:is(:hover, :focus-visible) {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+.source-tags .source-orderbook {
+  color: #ffaf53;
+  background: #ffaf531a;
+}
+.source-tags .source-trade {
+  color: #ce9aff;
+  background: #bd83ff1a;
+}
+.coin-tip {
+  --tint: #ffaf53;
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  width: min(300px, calc(100vw - 16px));
+  padding: 15px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 10px 36px #0007;
+  border: 1px solid color-mix(in srgb, var(--tint) 60%, var(--edge));
+  font: 13px/1.5 system-ui;
+  font-variant-numeric: tabular-nums;
+  animation: tag-in 0.15s ease;
+}
+.coin-tip.trade-tip {
+  --tint: #ce9aff;
+}
+.coin-tip > strong {
+  display: block;
+  color: var(--tint);
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+}
+.coin-tip > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+}
+.coin-tip > div span {
+  color: var(--muted);
+}
+.coin-tip b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.coin-tip b.green {
+  color: var(--g);
+}
+.coin-tip b.red {
+  color: var(--r);
+}
+@keyframes tag-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

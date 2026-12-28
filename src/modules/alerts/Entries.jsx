@@ -32,7 +32,7 @@ export function Actions({
           aria-pressed={paused}
           title={(paused ? "Bật lại" : "Tạm dừng") + " thông báo " + s}
           aria-label={(paused ? "Bật lại" : "Tạm dừng") + " thông báo " + s}
-          disabled={busy}
+          disabled={busy || (!added && !paused)}
           onClick={() => pause(s)}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -70,12 +70,21 @@ export function Actions({
     </div>
   );
 }
-function DepthEntry({ row, ...props }) {
+function DepthEntry({ row, show, ...props }) {
   const { s, buy, sell, side, imb, limited } = row;
   return (
     <tr className="hit">
       <td>
-        <strong>{s}</strong>
+        {row.depth ? (
+          <button
+            className="price-name"
+            onClick={() => show({ ...row, kind: "ob" })}
+          >
+            {s}
+          </button>
+        ) : (
+          <strong>{s}</strong>
+        )}
         <Copy s={s} />
         {row.depth && <small> · ±{row.depth}%</small>}
         {limited > 0 && (

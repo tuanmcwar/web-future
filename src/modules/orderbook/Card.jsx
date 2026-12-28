@@ -1,3 +1,4 @@
+import { Tags } from "./Tags.jsx";
 import Copy from "../../client/components/copy.jsx";
 import React, { useContext } from "react";
 import { Context } from "./context.js";
@@ -54,8 +55,12 @@ function DepthRatio({ pct }) {
       role="img"
       aria-label={`Tỷ lệ lệnh chờ ±5%: mua ${buy}, bán ${sell}`}
     >
-      <div style={{ width: pct + "%" }}><span>{buy}</span></div>
-      <div><span>{sell}</span></div>
+      <div style={{ width: pct + "%" }}>
+        <span>{buy}</span>
+      </div>
+      <div>
+        <span>{sell}</span>
+      </div>
     </div>
   );
 }
@@ -93,7 +98,10 @@ const runningLight = (
       {[15, 9, 6].map((width, i) => (
         <rect
           key={width}
-          width="100%" height="100%" rx="14" pathLength="100"
+          width="100%"
+          height="100%"
+          rx="14"
+          pathLength="100"
           strokeWidth={width}
           strokeOpacity={[0.055, 0.1, 0.18][i]}
           strokeDasharray={`0 ${16 + i * 3} ${14 - i * 3} 70`}
@@ -102,14 +110,21 @@ const runningLight = (
       {Array.from({ length: 24 }, (_, i) => (
         <rect
           key={`tail-${i}`}
-          width="100%" height="100%" rx="14" pathLength="100"
+          width="100%"
+          height="100%"
+          rx="14"
+          pathLength="100"
           strokeOpacity={0.035 + i * 0.009}
           strokeDasharray={`0 ${i * 1.25} ${30 - i * 1.25} 70`}
         />
       ))}
       <rect
-        width="100%" height="100%" rx="14" pathLength="100"
-        stroke="#ff9296" strokeWidth="1.5"
+        width="100%"
+        height="100%"
+        rx="14"
+        pathLength="100"
+        stroke="#ff9296"
+        strokeWidth="1.5"
         strokeDasharray="0 28 2 70"
       />
     </g>
@@ -149,22 +164,7 @@ function Card({ id, data }) {
         <p className="empty">Chờ đồng bộ với Binance…</p>
       )}
       <HistoryValues latest={data.latest} />
-      <footer className="source-tags">
-        {data.tags?.map((tag) => (
-          <span
-            key={tag}
-            className={
-              tag === "BASIS"
-                ? "source-basis"
-                : tag === "MANUAL"
-                  ? "source-manual"
-                  : "source-pump"
-            }
-          >
-            {tag}
-          </span>
-        ))}
-      </footer>
+      <Tags s={id} data={data} />
     </article>
   );
 }

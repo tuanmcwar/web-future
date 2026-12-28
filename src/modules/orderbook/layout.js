@@ -9,8 +9,8 @@ export function arrange(coins) {
   for (const c of grouped) counts[c.zone]++;
   const manualCols = Math.max(1, Math.ceil(counts.MANUAL / 3));
   const width = Math.max(
-    1920 * (manualCols % 2 ? manualCols : manualCols + 1),
-    (382 * Math.ceil(Math.max(counts.BASIS, counts.PUMP) / 3) + 144) / 0.4,
+    Math.max(1920, 1280 * (manualCols % 2 ? manualCols : manualCols + 1)),
+    (382 * Math.ceil(Math.max(counts.BASIS, counts.PUMP) / 3) + 144) / 0.35,
   );
   const taken = grouped.filter((c) => c.pinned);
   const next = { BASIS: 0, PUMP: 0, MANUAL: 0 };
@@ -19,7 +19,7 @@ export function arrange(coins) {
     do {
       const i = next[c.zone]++,
         col = Math.floor(i / 3);
-      const d = width * 0.1 + 18 + col * 382;
+      const d = width * 0.15 + 18 + col * 382;
       c.x =
         c.zone === "BASIS"
           ? -344 - d

@@ -1,8 +1,15 @@
-# Future 4.0.0-beta.15
+# Future 4.0.0-beta.16
 
-## Thay đổi trong beta.15
+## Thay đổi trong beta.16
 
-- **Order Book** chia ba vùng BASIS, MANUAL và PUMP theo tỷ lệ 40/20/40. Khi nâng cấp, bảng xếp lại các box cũ theo nhóm. Kéo box để lưu vị trí mới. Coin có nhiều nhóm chỉ xuất hiện một lần, theo nhóm BASIS hoặc PUMP được gắn trước.
+- Bấm BASIS để mở tín hiệu Basis gần nhất. Bấm PUMP để mở cảnh báo giá mới nhất theo khung trên tag. PUMP thêm thủ công tìm trong mọi khung. Nếu hết lịch sử 7 ngày, web hiện thông báo. MANUAL giữ nguyên.
+- Bấm ORDERBOOK hoặc tên coin trong lịch sử Order Book Basis để mở Data → Lịch sử ở đúng kỳ, sau đó có thể chuyển sang Long/Short, Chart hoặc Volume. Chart mặc định Hiện tại, 15m. Rê chuột vào ORDERBOOK để xem hai mốc Snapshot và Average. Dữ liệu thiếu hoặc chưa lưu ở bản cũ hiện dấu —.
+- TRADE chỉ hiện trên các coin đang theo dõi có vị thế hoặc Limit mở đang chờ của tài khoản Futures USDT đang chọn. Bấm để mở Trade đúng cặp. Web sử dụng bộ nhớ đệm chung với Trade. Khi xem tooltip vị thế, PnL được ước tính lại theo Mark Price mỗi 3 giây nếu có dữ liệu. Khi không cập nhật được giá, dùng PnL từ lần đồng bộ tài khoản gần nhất.
+- Khi nâng cấp, giữ nguyên Turso hoặc thư mục data và TRADING_MASTER_KEY. Không cần thêm biến môi trường.
+
+## Order Book và Trade
+
+- **Order Book** chia ba vùng BASIS, MANUAL và PUMP theo tỷ lệ 35/30/35. Khi nâng cấp, bảng xếp lại các box cũ theo nhóm. Kéo box để lưu vị trí mới. Coin có nhiều nhóm chỉ xuất hiện một lần, theo nhóm BASIS hoặc PUMP được gắn trước.
 - Nhấp phải vào box để thêm nhóm hoặc xóa coin. Nhấp phải vào dây để gỡ nhóm mà vẫn giữ coin và lịch sử. Gỡ dây PUMP sẽ gỡ mọi khung PUMP của coin đó. Khi không còn nhóm, coin về MANUAL.
 - **Trade** có hộp xác nhận hủy phần lệnh còn chờ và đường ngang bám theo chuột. Web kiểm tra giới hạn đòn bẩy khi chọn cặp và kiểm tra lại trước khi mở lệnh. Nếu chưa đọc được giới hạn hoặc mức đã chọn vượt giới hạn, web dừng gửi lệnh và giữ nguyên lựa chọn.
 - Giữ nguyên cơ sở dữ liệu và biến môi trường. Chạy `npm ci`, `npm run build` và `npm start` trong thư mục chứa server.js.
@@ -345,10 +352,10 @@ Giữ thư mục data khi nâng cấp. Dừng phiên bản cũ bằng Ctrl+C, c�
 
 ### Cảnh báo → Order Book Basis
 
-- Chỉ kiểm tra coin đang có tag BASIS, kể cả khi có thêm PUMP. Mỗi mốc 15 phút đạt điều kiện ghi một cảnh báo cho từng coin, lưu 7 ngày và không gia hạn coin.
+- Chỉ kiểm tra coin đang có tag BASIS, kể cả khi có thêm PUMP. Mỗi mốc 15 phút đạt điều kiện vẫn được ghi trong lịch sử 7 ngày. Lần đầu đủ điều kiện sẽ tạo thông báo theo cấu hình, gắn ORDERBOOK và tự tạm dừng riêng coin đó. Không gia hạn coin.
 - Mặc định bật, chọn **Snapshot + Average**, BUY & SELL, ±5% và **Đảo chiều**. So sánh hai kỳ liên tiếp cùng nguồn. Imbalance phải đổi từ âm sang dương hoặc ngược lại. Chế độ **%** còn yêu cầu trị tuyệt đối của kỳ mới vượt mức nhập, ban đầu là 50%.
 - Snapshot lấy trong 5 giây đầu mốc. Average cần đủ 900 mẫu mỗi kỳ. Chỉ cần một nguồn đạt. Khi cả hai đạt, chỉ dùng Average. Độ sâu ±10% cần dữ liệu tích lũy từ bản này. Cột lịch sử đánh dấu khi sổ lệnh thiếu phạm vi.
-- Trong Thao tác, bấm **⏸** dừng thông báo Web và Telegram riêng cho mã đó. Lịch sử vẫn cập nhật. Bấm **▶** ở hàng bất kỳ của mã hoặc danh sách tạm dừng để bật lại từ kỳ tới. Trạng thái được giữ qua khởi động lại và khi thêm lại coin. Không gửi bù.
+- Trong Thao tác, bấm **⏸** dừng thông báo Web và Telegram riêng cho mã đó. Lịch sử vẫn cập nhật. Bấm **▶** ở hàng bất kỳ của mã hoặc danh sách tạm dừng để bật lại từ kỳ tới. Nhấp phải vào box → Xóa tag ORDERBOOK cũng bật lại. Trạng thái được giữ qua khởi động lại và được xóa khi coin hết hạn hoặc bị xóa. Không gửi bù.
 - Trong Cài đặt → Thông báo, mỗi kênh có một lựa chọn **Order Book Basis** chung cho hai hướng. Khi nâng cấp, kênh đã chọn tất cả sẽ có thêm loại mới. Nếu trước đó chỉ chọn một số loại, hãy tích thêm loại mới trên kênh muốn nhận.
 
 ### Cảnh báo → Order Book

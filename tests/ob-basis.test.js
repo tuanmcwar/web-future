@@ -159,7 +159,7 @@ test("Turso lưu trạng thái pause, vị trí kéo, gỡ nhóm không xóa l�
   assert(restored.latest(s));
   await restored.flush();
 });
-test("Bố cục ba hàng từ giữa, giữ vùng 40/20/40 và nhóm đầu tiên", () => {
+test("Bố cục ba hàng từ giữa, giữ vùng 35/30/35 và nhóm đầu tiên", () => {
   const a = arrange(
     ["BASIS", "BASIS", "BASIS", "BASIS", "PUMP 1H", "PUMP 4H", "MANUAL"].map(
       (tag, i) => ({ tags: i === 0 ? [tag, "PUMP 4H"] : [tag] }),
@@ -168,7 +168,97 @@ test("Bố cục ba hàng từ giữa, giữ vùng 40/20/40 và nhóm đầu ti�
   assert.equal(a[0].zone, "BASIS");
   assert(a[1].y < a[0].y && a[2].y > a[0].y);
   assert(a[3].x < a[0].x);
-  for (const c of a.slice(0, 4)) assert(c.x + 344 <= -0.1 * c.boardWidth);
-  for (const c of a.slice(4, 6)) assert(c.x >= 0.1 * c.boardWidth);
+  for (const c of a.slice(0, 4)) assert(c.x + 344 <= -0.15 * c.boardWidth);
+  for (const c of a.slice(4, 6)) assert(c.x >= 0.15 * c.boardWidth);
   assert.equal(a[6].x, -172);
+});
+import { latestHit } from "../src/modules/alerts/latest.js";
+import { tradeTags } from "../src/modules/trade/real.js";
+test("Báo đầu tiên vẫn vào hàng gửi, không thay mốc khi đang dừng, xóa và hết hạn đặt lại", (t) => {
+  const { store, d } = init(t),
+    { db } = store;
+  db.exec(schema.price);
+  db.exec(schema.basis);
+  db.exec(schema.depth);
+  const service = notifications(db, () => {});
+  service.configure({
+    enabled: true,
+    web: true,
+    channel: "1234567",
+    token: "123456:abcdefghijklmnopqrstuvw",
+    candles: 30,
+  });
+  record(store, 0, 99, 90);
+  record(store, 1, 105, 110);
+  record(store, 2, 97, 80);
+  assert(d.evaluate(s, T));
+  assert.deepEqual(d.view(0, T).paused, [s]);
+  const frozen = store.cards()[0].pausedHit;
+  assert.equal(frozen.snapshots[1], 5);
+  assert.equal(frozen.averages[1], 10);
+  assert(d.evaluate(s, 2 * T));
+  assert.deepEqual(store.cards()[0].pausedHit, frozen);
+  const count = () =>
+    db
+      .prepare(
+        "SELECT COUNT(*) n FROM notify_queue WHERE kind='ob' AND web=1 AND tg=1",
+      )
+      .get().n;
+  assert.equal(count(), 1);
+  d.pause(s, false);
+  assert.equal(store.cards()[0].pausedHit, null);
+  assert(!d.evaluate(s, 2 * T));
+  assert.equal(count(), 1);
+  record(store, 3, 104, 107);
+  assert(d.evaluate(s, 3 * T));
+  assert.equal(count(), 2);
+  store.remove(s);
+  assert.deepEqual(d.view(0, 3 * T).paused, []);
+  store.add(s, 0, 0, 3 * T, "BASIS");
+  d.pause(s, true, T);
+  assert.equal(store.cards()[0].pausedHit.t, T);
+  store.expire(60 * T);
+  assert.deepEqual(d.view(0, 60 * T).paused, []);
+});
+test("BASIS và PUMP chọn đúng mã và mốc mới nhất trong từng khung", (t) => {
+  const { store } = init(t),
+    { db } = store;
+  db.exec(schema.price);
+  db.exec(schema.basis);
+  for (const [i, frame, kind] of [
+    [1, "1h", "recovery"],
+    [2, "1h", "pump"],
+    [3, "4h", "recovery"],
+  ]) {
+    db.prepare("INSERT INTO price_hits VALUES(?,?,?,?)").run(
+      T * i,
+      frame,
+      s,
+      "{}",
+    );
+    db.prepare("INSERT INTO basis_hits VALUES(?,?,?,?,?)").run(
+      kind,
+      T * i,
+      s,
+      "{}",
+      "[]",
+    );
+  }
+  assert.equal(latestHit(db, s, "PUMP 1H", 4 * T).t, T * 2);
+  assert.equal(latestHit(db, s, "PUMP", 4 * T).frame, "4h");
+  assert.equal(latestHit(db, s, "BASIS", 4 * T).t, T * 3);
+  assert(!latestHit(db, s, "BASIS", 10 * 86400000));
+  assert(!latestHit(db, "OTHERUSDT", "PUMP", 4 * T));
+});
+test("TRADE chỉ lấy vị thế và phần lệnh mở chưa khớp", () => {
+  const list = tradeTags([
+    { symbol: s, status: 0, legs: { tp: [{ price: 4 }], sl: [] }, secret: 1 },
+    { symbol: s, status: 1, qty: 3, canCancel: true },
+    { status: 1, qty: 1, canCancel: false },
+    { status: 1, qty: 0, canCancel: true },
+    { status: 2 },
+  ]);
+  assert.equal(list.length, 2);
+  assert.deepEqual(list[0].tp, [4]);
+  assert(!("secret" in list[0]));
 });

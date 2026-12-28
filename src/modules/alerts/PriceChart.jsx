@@ -28,8 +28,11 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
       onBars: (bars, part) => {
         total(bars.length);
         if (part != null) setPartial(part);
-        if (!live && frame === "15m" && hit.kind !== "price") {
-          const b = bars.at(-1);
+        if (frame === "15m" && hit.kind !== "price") {
+          const b = live
+            ? bars.find((b) => b.time === hit.t / 1000 - 900)
+            : bars.at(-1);
+          if (!b) return;
           report({
             change: (100 * (b.close - b.open)) / b.open,
             vol: b.volume,
@@ -58,7 +61,11 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
           <div className="price-host" />
           <div className="price-marker" hidden>
             <b>
-              {hit.kind === "price" ? "Cảnh báo " + hit.frame : "Basis 15m"}
+              {hit.kind === "price"
+                ? "Cảnh báo " + hit.frame
+                : hit.kind === "ob"
+                  ? "Order Book Basis 15m"
+                  : "Basis 15m"}
             </b>
             <span>{stamp(hit.t / 1000)}</span>
           </div>
@@ -105,7 +112,8 @@ function Plot({ armed, hit, frame, live, report, button, onMode }) {
   );
 }
 export function PriceChart({ hit }) {
-  const [live, mode] = useState(false),
+  const ob = hit.kind === "ob";
+  const [live, mode] = useState(ob),
     [frame, select] = useState("15m"),
     [armed, onMode] = useState(false),
     [signal, report] = useState(null);
@@ -116,11 +124,14 @@ export function PriceChart({ hit }) {
     <>
       <div className="row basis-tools price-tools">
         <div>
-          {["Lúc cảnh báo", "Hiện tại"].map((v, i) => (
+          {(ob
+            ? ["Hiện tại", "Lúc cảnh báo"]
+            : ["Lúc cảnh báo", "Hiện tại"]
+          ).map((v) => (
             <button
               key={v}
-              aria-pressed={live === !!i}
-              onClick={() => mode(!!i)}
+              aria-pressed={live === (v === "Hiện tại")}
+              onClick={() => mode(v === "Hiện tại")}
             >
               {v}
             </button>

@@ -29,6 +29,7 @@ export function storage(path) {
   db.exec(schema.book);
   db.exec(schema.tags);
   db.exec(schema.pins);
+  db.exec(schema.obPause);
   const sql = (q) => db.prepare(q);
   const newest = sql(
     "SELECT t,body FROM history WHERE s=? ORDER BY slot DESC LIMIT 1",
@@ -39,11 +40,16 @@ export function storage(path) {
     latest,
     list: () => sql("SELECT * FROM coins ORDER BY rowid").all(),
     cards: () =>
-      sql(`SELECT coins.*, EXISTS(SELECT 1 FROM pins WHERE pins.s=coins.s) pinned, (SELECT json_group_array(tag) FROM
+      sql(`SELECT coins.*, (SELECT body FROM ob_pause WHERE s=coins.s) pausedHit, EXISTS(SELECT 1 FROM pins WHERE pins.s=coins.s) pinned, (SELECT json_group_array(tag) FROM
       (SELECT tag FROM coin_tags WHERE coin_tags.s=coins.s ORDER BY created,tag)) AS tags
       FROM coins ORDER BY coins.rowid`)
         .all()
-        .map((r) => ({ ...r, tags: JSON.parse(r.tags), latest: latest(r.s) })),
+        .map((r) => ({
+          ...r,
+          pausedHit: JSON.parse(r.pausedHit),
+          tags: JSON.parse(r.tags),
+          latest: latest(r.s),
+        })),
     tag(s, tag, t) {
       const result = sql("INSERT OR IGNORE INTO coin_tags VALUES(?,?,?)").run(
         s,

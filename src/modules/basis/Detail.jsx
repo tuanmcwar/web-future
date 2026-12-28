@@ -11,9 +11,14 @@ import { Chart } from "./Chart.jsx";
 const priceTabs = ["Chart", "Data", "Volume"],
   basisTabs = ["Basis", ...priceTabs];
 function Detail({ hit, close, actions, coin, HistoryPanel }) {
+  const ob = hit.kind === "ob";
   const price = hit.kind === "price";
-  const title = price ? "Chi tiết biến động giá" : "Chi tiết Basis";
-  const tabs = price ? priceTabs : basisTabs;
+  const title = ob
+    ? "Chi tiết Order Book Basis"
+    : price
+      ? "Chi tiết biến động giá"
+      : "Chi tiết Basis";
+  const tabs = ob ? ["Data", "Chart", "Volume"] : price ? priceTabs : basisTabs;
   const [tab, selectTab] = useState(tabs[0]);
   const [live, mode] = useState(false),
     [view, setView] = useState({ count: 30, offset: 0 });
@@ -28,7 +33,7 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
   return (
     <>
       <Drawer
-        panel={price ? "price" : "basis"}
+        panel={ob || price ? "price" : "basis"}
         onBackdrop={close}
         className="past basis-detail"
         role="dialog"
@@ -64,9 +69,11 @@ function Detail({ hit, close, actions, coin, HistoryPanel }) {
               <Copy s={hit.s} />
             </span>
             <small>
-              {price
-                ? "Biến động giá · " + hit.frame
-                : titles[hit.kind] + " · 15m"}
+              {ob
+                ? "Order Book Basis · 15m · ±" + hit.depth + "%"
+                : price
+                  ? "Biến động giá · " + hit.frame
+                  : titles[hit.kind] + " · 15m"}
             </small>
             <time dateTime={new Date(hit.t).toISOString()}>
               Tín hiệu · {date(hit.t)} VN

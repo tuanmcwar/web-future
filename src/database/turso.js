@@ -206,6 +206,7 @@ export async function cloudStore(
         schema.real,
         schema.connection,
         schema.tradeWatch,
+        schema.obPause,
         schema.obHits,
         schema.obSettings,
         schema.pins,
@@ -299,6 +300,7 @@ export async function migrate(source, client) {
           [
             "user_preferences",
             "coin_tags",
+            "ob_pause",
             "ob_hits",
             "ob_settings",
             "pins",

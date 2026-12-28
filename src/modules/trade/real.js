@@ -15,6 +15,26 @@ import { protectionStatus, owned } from "./protection-status.js";
 import { userStream } from "./user-stream.js";
 const opposite = (side) => (side === "LONG" ? "SELL" : "BUY");
 const uid = () => randomUUID().replaceAll("-", "").slice(0, 26);
+export function tradeTags(rows) {
+  return rows
+    .filter(
+      (p) => p.status === 0 || (p.status === 1 && p.canCancel && p.qty > 0),
+    )
+    .map(
+      ({ symbol, side, status, entry, qty, leverage, margin, pnl, legs }) => ({
+        symbol,
+        side,
+        status,
+        entry,
+        qty,
+        leverage,
+        margin,
+        pnl,
+        tp: legs?.tp.map((l) => l.price),
+        sl: legs?.sl.map((l) => l.price),
+      }),
+    );
+}
 async function snapshot(call, multi) {
   const [account, orders, algos, marks, config, risk] = await Promise.all([
     call("v3/account"),
@@ -73,6 +93,8 @@ async function snapshot(call, multi) {
       pnl: active ? +x.unRealizedProfit : null,
       canCancel:
         !active &&
+        x.closePosition !== true &&
+        x.closePosition !== "true" &&
         (x.reduceOnly === false || x.reduceOnly === "false") &&
         x.type === "LIMIT",
       ...(!active ? { tif: x.timeInForce, filledQty: +x.executedQty } : {}),
@@ -474,7 +496,28 @@ export function tradingDesk(
       check(valid() && g === current);
       return { symbol: input.symbol, tiers };
     }
-    if (cmd === "book") {
+    if (cmd === "tagMark") {
+      const g = active(),
+        symbol = input.symbol;
+      check(
+        g.revision === input.revision &&
+          g.cached?.data.rows.some(
+            (p) => p.symbol === symbol && p.status === 0,
+          ),
+      );
+      const quote = await g.call("v1/premiumIndex", { symbol }, "GET", false);
+      check(
+        valid() &&
+          g === current &&
+          quote.symbol === symbol &&
+          Number.isFinite(+quote.markPrice) &&
+          +quote.markPrice > 0,
+      );
+      return { mark: +quote.markPrice };
+    }
+    if (cmd === "tags" && !account.selected().mode)
+      return { mode: null, rows: [] };
+    if (cmd === "book" || cmd === "tags") {
       const g = active();
       if (g.call.limited?.())
         throw Error(
@@ -498,6 +541,13 @@ export function tradingDesk(
         g.cached = { at: Date.now(), data, generation };
       }
       const data = g.cached.data;
+      if (cmd === "tags")
+        return {
+          mode: g.mode,
+          revision: g.revision,
+          at: g.cached.at,
+          rows: tradeTags(data.rows),
+        };
       const key = data.rows.map((x) => x.version).join(",");
 
       if (

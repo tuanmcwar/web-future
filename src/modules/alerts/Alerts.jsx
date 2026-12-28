@@ -4,7 +4,7 @@ import { Detail } from "../basis/Detail.jsx";
 import { Panel } from "./Panel.jsx";
 
 export default function Alerts(props) {
-  const [hit, show] = useState(null);
+  const [hit, show] = useState(props.target?.hit ?? null);
   const [depth, choose] = useState(
     props.target?.kind === "ob"
       ? 1

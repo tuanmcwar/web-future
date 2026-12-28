@@ -9,7 +9,21 @@ function shortTime(t) {
   const { hour, minute } = stamp(t);
   return hour + ":" + minute;
 }
-function HistoryEntry({ d, highlight }) {
+function HistoryEntry({ d, highlight, depth = 5 }) {
+  if (depth === 10) {
+    const imb = (v) =>
+      v?.buy > 0 && v.sell > 0
+        ? ((v.buy - v.sell) * 100) / Math.min(v.buy, v.sell)
+        : null;
+    const avg = d.average;
+    d = {
+      ...d,
+      buy: { total: d.ten?.buy },
+      sell: { total: d.ten?.sell },
+      imb: imb(d.ten),
+      average: avg?.ten ? { ...avg, ...avg.ten, imb: imb(avg.ten) } : null,
+    };
+  }
   const a = d.average;
   const sideColor = (v) => (v > 0 ? "green" : v < 0 ? "red" : "");
   return (
@@ -55,7 +69,12 @@ function HistoryEntry({ d, highlight }) {
           </tr>
         </tbody>
       </table>
-      {!d.onlyAverage && <Warning d={d} />}
+      {!d.onlyAverage &&
+        (depth === 5 ? (
+          <Warning d={d} />
+        ) : d.ten?.limited ? (
+          <div className="warn">Thiếu độ sâu ±10%</div>
+        ) : null)}
       {a ? (
         <div className="samples">
           <span className={a.count < a.expected ? "amber" : ""}>
@@ -63,7 +82,9 @@ function HistoryEntry({ d, highlight }) {
             {a.count < a.expected ? " · Chưa đủ 15 phút" : ""}
           </span>
           {a.limited > 0 && (
-            <span className="amber">{a.limited} mẫu thiếu độ sâu ±5%</span>
+            <span className="amber">
+              {a.limited} mẫu thiếu độ sâu ±{depth}%
+            </span>
           )}
         </div>
       ) : (
@@ -72,12 +93,12 @@ function HistoryEntry({ d, highlight }) {
     </section>
   );
 }
-function History({ s, signalTime }) {
+function History({ s, signalTime, ob = false, depth = 5 }) {
   const { rev } = useContext(Context);
   const anchor = useRef(null),
-    pending = useRef(null);
+    pending = useRef(ob ? "signal" : null);
   const [loading, load] = useState(false);
-  const [page, setPage] = useState(1),
+  const [page, setPage] = useState(ob ? "signal" : 1),
     [h, setH] = useState(null);
   useEffect(() => {
     let current = true;
@@ -116,7 +137,7 @@ function History({ s, signalTime }) {
   return (
     <>
       <div ref={anchor} className="history-count">
-        ±5% · {h.n} bản ghi
+        ±{depth}% · {h.n} bản ghi
       </div>
       {signalTime && h.n > 0 && (
         <div className="signal-note">
@@ -141,6 +162,7 @@ function History({ s, signalTime }) {
       {!h.n && <p>Đang chờ bản ghi đầu tiên…</p>}
       {h.rows.map((d) => (
         <HistoryEntry
+          depth={depth}
           d={d}
           key={d.t}
           highlight={!!signalTime && d.t === h.recordTime}
@@ -166,7 +188,11 @@ function BasisHistory({ hit, coin, addCoin, busy, removeCoin, renewCoin }) {
           Coin chưa được theo dõi, đã hết hạn hoặc đã bị xóa. Thêm lại để bắt
           đầu lưu lịch sử mới.
         </p>
-        <button className="coin-add" disabled={busy} onClick={() => addCoin(hit.s)}>
+        <button
+          className="coin-add"
+          disabled={busy}
+          onClick={() => addCoin(hit.s)}
+        >
           ＋ Thêm vào Order Book
         </button>
       </div>
@@ -176,7 +202,12 @@ function BasisHistory({ hit, coin, addCoin, busy, removeCoin, renewCoin }) {
       <div className="mid">
         <Left expires={coin.data.expires} /> · Hết hạn {time(coin.data.expires)}
       </div>
-      <History s={hit.s} signalTime={hit.t} />
+      <History
+        s={hit.s}
+        signalTime={hit.t}
+        ob={hit.kind === "ob"}
+        depth={hit.depth || 5}
+      />
       <div className="actions">
         <button disabled={busy} onClick={() => renewCoin(hit.s)}>
           ＋ Gia hạn 12h

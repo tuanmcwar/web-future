@@ -83,9 +83,10 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
       seq.current++;
     };
   }, [page]);
-  function pause(name) {
+  function pause(name, at) {
     fetchData(true, {
       op: "obPause",
+      at,
       name,
       paused: !data.paused.includes(name),
       page,
@@ -467,7 +468,7 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
                             <Row
                               removeCoin={removeCoin}
                               key={row.s}
-                              pause={ob ? pause : null}
+                              pause={ob ? (s) => pause(s, row.t) : null}
                               paused={data.paused?.includes(row.s)}
                               row={row}
                               show={show}

@@ -36,7 +36,10 @@ export function useMarketEvents(setNodes) {
           arrange(a.coins).map((c) => {
             const n = old.find((n) => n.id === c.s);
             return n?.dragging
-              ? { ...n, data: { ...n.data, latest: c.latest } }
+              ? {
+                  ...n,
+                  data: { ...n.data, pausedHit: c.pausedHit, latest: c.latest },
+                }
               : {
                   id: c.s,
                   type: "coin",
@@ -46,6 +49,7 @@ export function useMarketEvents(setNodes) {
                     boardWidth: c.boardWidth,
                     expires: c.expires,
                     tags: c.tags,
+                    pausedHit: c.pausedHit,
                     latest: c.latest,
                   },
                 };

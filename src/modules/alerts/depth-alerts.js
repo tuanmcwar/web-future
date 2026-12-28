@@ -47,27 +47,55 @@ export function depthAlerts(store, ob = false) {
         reversal: true,
       })
     : (saved ?? { enabled: true, direction: "both", threshold: 50 });
-  const paused = new Set(ob ? saved?.paused : []);
+  const paused = ob ? db.prepare("SELECT 1 FROM ob_pause WHERE s=?") : null;
+  const freeze = ob
+    ? db.prepare("INSERT OR IGNORE INTO ob_pause VALUES(?,?,?)")
+    : null;
+  if (ob && saved?.paused) {
+    for (const s of saved.paused)
+      if (db.prepare("SELECT 1 FROM coins WHERE s=?").get(s)) remember(s);
+    persist(rule);
+  }
+  function remember(s, at) {
+    const r = at
+      ? db.prepare("SELECT * FROM ob_hits WHERE s=? AND t=?").get(s, at)
+      : db
+          .prepare("SELECT * FROM ob_hits WHERE s=? ORDER BY t DESC LIMIT 1")
+          .get(s);
+    if (!r) return false;
+    freeze.run(
+      s,
+      r.t,
+      JSON.stringify({
+        ...JSON.parse(r.body),
+        s,
+        t: r.t,
+        kind: "ob",
+        frame: "15m",
+      }),
+    );
+    return true;
+  }
   let previous;
   const insert = db.prepare(
     `INSERT OR IGNORE INTO ${prefix}_hits VALUES(?,?,?)`,
   );
   function persist(next) {
     db.prepare(`INSERT OR REPLACE INTO ${prefix}_settings VALUES(1,?)`).run(
-      JSON.stringify(ob ? { rule: next, paused: [...paused] } : next),
+      JSON.stringify(ob ? { rule: next } : next),
     );
     rule = next;
   }
-  function pause(s, value) {
-    if (
-      !ob ||
-      typeof value !== "boolean" ||
-      (!paused.has(s) && !db.prepare("SELECT 1 FROM ob_hits WHERE s=?").get(s))
-    )
-      throw Error("Coin chưa có cảnh báo");
-    if (value) paused.add(s);
-    else paused.delete(s);
-    persist(rule);
+  function pause(s, value, at) {
+    if (!ob || typeof value !== "boolean")
+      throw Error("Trạng thái không hợp lệ");
+    if (value) {
+      if (
+        !db.prepare("SELECT 1 FROM coins WHERE s=?").get(s) ||
+        !remember(s, at)
+      )
+        throw Error("Coin không còn theo dõi hoặc tín hiệu đã hết hạn.");
+    } else db.prepare("DELETE FROM ob_pause WHERE s=?").run(s);
     if (
       value &&
       db.prepare("SELECT 1 FROM sqlite_master WHERE name='notify_queue'").get()
@@ -174,7 +202,14 @@ export function depthAlerts(store, ob = false) {
         side,
         gap,
         before: prev.imb,
-        ...(ob ? { depth: rule.depth, muted: paused.has(s) } : {}),
+        ...(ob
+          ? {
+              depth: rule.depth,
+              muted: !!paused.get(s),
+              snapshots: pair.map((r) => read(r, true)?.imb ?? null),
+              averages: pair.map((r) => read(r, false)?.imb ?? null),
+            }
+          : {}),
       };
       break;
     }
@@ -202,7 +237,17 @@ export function depthAlerts(store, ob = false) {
     previous.skipped = previous.total - previous.complete;
     if (limited) previous.limited++;
     if (!hit) return false;
-    const changed = insert.run(end, s, JSON.stringify(hit)).changes;
+    // Queue the first notification and freeze both data sources atomically.
+    let changed;
+    if (ob) db.exec("SAVEPOINT ob_signal");
+    try {
+      changed = insert.run(end, s, JSON.stringify(hit)).changes;
+      if (ob && changed && !hit.muted) remember(s, end);
+      if (ob) db.exec("RELEASE ob_signal");
+    } catch (e) {
+      if (ob) db.exec("ROLLBACK TO ob_signal; RELEASE ob_signal");
+      throw e;
+    }
     previous.hits += changed;
     return !!changed;
   }
@@ -238,7 +283,14 @@ export function depthAlerts(store, ob = false) {
       });
     return {
       previous: previous ? { ...previous, checked: undefined } : null,
-      ...(ob ? { paused: [...paused] } : {}),
+      ...(ob
+        ? {
+            paused: db
+              .prepare("SELECT s FROM ob_pause")
+              .all()
+              .map((r) => r.s),
+          }
+        : {}),
       rule: {
         ...(ob ? { depth: rule.depth, reversal: rule.reversal } : {}),
         mode: rule.mode,

@@ -1,5 +1,6 @@
 import { Links, BookMenu } from "../modules/orderbook/Links.jsx";
 import { applyPalette } from "../shared/themes.js";
+import { useTradeTags } from "../modules/orderbook/Tags.jsx";
 import { Trade } from "../modules/trade/Trade.jsx";
 import { Scene } from "../modules/appearance/Appearance.jsx";
 import { useOption } from "./AccountOptions.jsx";
@@ -45,7 +46,30 @@ function App() {
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
   }, []);
+  const jumpId = useRef(0);
+  async function jumpTag(s, tag, frozen) {
+    const ticket = ++jumpId.current;
+    if (tag === "TRADE") {
+      go("trade");
+      focusHit({ symbol: s });
+      return;
+    }
+    try {
+      let hit = frozen;
+      if (!hit) {
+        const r = await fetch("/latest-hit?" + new URLSearchParams({ s, tag }));
+        hit = await r.json();
+        if (!r.ok) throw Error(hit.error);
+      }
+      if (ticket !== jumpId.current) return;
+      go(tag === "BASIS" ? "basis" : "alerts");
+      focusHit({ hit, kind: hit.kind, id: ticket });
+    } catch (e) {
+      if (ticket === jumpId.current) note(e.message);
+    }
+  }
   function go(id) {
+    jumpId.current++;
     setDrawer(false);
     if (id === page) return;
     focusHit(null);
@@ -62,6 +86,7 @@ function App() {
   const flow = useRef(),
     prev = useRef(),
     timer = useRef();
+  const trades = useTradeTags(page === "book" && nodes.length > 0);
   const [menu, setMenu] = useState(null);
   function openMenu(e, n, group) {
     e.preventDefault();
@@ -142,7 +167,9 @@ function App() {
     setBusy(false);
   }
   return (
-    <Context.Provider value={{ ticks, selected, now, rev, online }}>
+    <Context.Provider
+      value={{ ticks, selected, now, rev, online, trades, jumpTag, page }}
+    >
       <div
         className={"workspace" + (compact ? " compact" : "")}
         data-scene={scene}
@@ -247,6 +274,7 @@ function App() {
         </div>
         {page === "trade" && (
           <Trade
+            initialSymbol={target?.symbol}
             serverNow={serverNow}
             nodes={nodes}
             openSettings={() => {
