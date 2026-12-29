@@ -73,10 +73,27 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
   useEffect(() => {
     fetchData();
     const update = () => fetchData();
+    function updateRatio({ detail }) {
+      set(
+        (old) =>
+          old && {
+            ...old,
+            rows: old.rows.map((row) =>
+              row.s === detail.s &&
+              row.t === detail.t &&
+              row.frame === detail.frame
+                ? { ...row, ratios: detail.ratios }
+                : row,
+            ),
+          },
+      );
+    }
+    if (!depth) window.addEventListener("pump-ratios", updateRatio);
     window.addEventListener("alert-change", update);
     const a = setInterval(update, 3000),
       b = setInterval(() => tick(Date.now() + offset.current), 1000);
     return () => {
+      window.removeEventListener("pump-ratios", updateRatio);
       window.removeEventListener("alert-change", update);
       clearInterval(a);
       clearInterval(b);
@@ -320,73 +337,76 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
               <h3>Lịch sử cảnh báo</h3>
               <span className="keep">Lưu 7 ngày</span>
             </div>
-            <div className="alert-status">
-              {data.rule.at
-                ? "Kiểm tra xong lúc " + clock(data.rule.at) + " VN　·　"
-                : ""}
-              {!data.rule.enabled
-                ? "Đang tắt"
-                : data.running
-                  ? "REST đang kiểm tra · " +
-                    data.done +
-                    "/" +
-                    data.total +
-                    " coin"
-                  : (depth ? "Kiểm tra lúc " : "Nến đóng lúc ") +
-                    clock(data.next) +
-                    " VN　·　Còn " +
-                    Math.floor(left / 60) +
-                    " phút " +
-                    (left % 60) +
-                    " giây"}
-            </div>
-            {!depth && data.rows.some((r) => r.full) && (
-              <div className="warn">
-                Có cảnh báo giá chưa tự thêm được vì đã đủ 50 coin. Dùng nút +
-                sau khi có chỗ trống.
+            <div className={ob ? "ob-status-line" : undefined}>
+              <div className="alert-status">
+                {data.rule.at
+                  ? "Kiểm tra xong lúc " + clock(data.rule.at) + " VN　·　"
+                  : ""}
+                {!data.rule.enabled
+                  ? "Đang tắt"
+                  : data.running
+                    ? "REST đang kiểm tra · " +
+                      data.done +
+                      "/" +
+                      data.total +
+                      " coin"
+                    : (depth ? "Kiểm tra lúc " : "Nến đóng lúc ") +
+                      clock(data.next) +
+                      " VN　·　Còn " +
+                      Math.floor(left / 60) +
+                      " phút " +
+                      (left % 60) +
+                      " giây"}
               </div>
-            )}
-            {depth && data.market.previous && (
-              <div className="market-result">
-                {data.market.previous.missed ? (
-                  "Đã lỡ mốc " +
-                  clock(data.market.previous.end) +
-                  " VN · Không quét bù"
-                ) : (
-                  <>
-                    Quét lúc {clock(data.market.previous.at)} VN · Đã kiểm tra{" "}
-                    {data.market.previous.complete}/{data.market.previous.total}{" "}
-                    coin · Bỏ qua {data.market.previous.skipped} coin ·{" "}
-                    {data.market.previous.hits} cảnh báo
-                    {data.market.previous.limited > 0
-                      ? " · " +
-                        data.market.previous.limited +
-                        " coin thiếu độ sâu ±" +
-                        (data.rule.depth || 5) +
-                        "%"
-                      : ""}
-                  </>
-                )}
-              </div>
-            )}
+              {!depth && data.rows.some((r) => r.full) && (
+                <div className="warn">
+                  Có cảnh báo giá chưa tự thêm được vì đã đủ 50 coin. Dùng nút +
+                  sau khi có chỗ trống.
+                </div>
+              )}
+              {depth && data.market.previous && (
+                <div className="market-result">
+                  {data.market.previous.missed ? (
+                    "Đã lỡ mốc " +
+                    clock(data.market.previous.end) +
+                    " VN · Không quét bù"
+                  ) : (
+                    <>
+                      Quét lúc {clock(data.market.previous.at)} VN · Đã kiểm tra{" "}
+                      {data.market.previous.complete}/
+                      {data.market.previous.total} coin · Bỏ qua{" "}
+                      {data.market.previous.skipped} coin ·{" "}
+                      {data.market.previous.hits} cảnh báo
+                      {data.market.previous.limited > 0
+                        ? " · " +
+                          data.market.previous.limited +
+                          " coin thiếu độ sâu ±" +
+                          (data.rule.depth || 5) +
+                          "%"
+                        : ""}
+                    </>
+                  )}
+                </div>
+              )}
+              {ob && data.paused.length > 0 && (
+                <div className="ob-muted">
+                  Tạm dừng thông báo · Vẫn lưu lịch sử{" "}
+                  {data.paused.map((s) => (
+                    <button
+                      key={s}
+                      title={"Bật lại báo " + s}
+                      onClick={() => pause(s)}
+                    >
+                      ▶ {s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>{" "}
             {data.error && (
               <div className="warn">
                 {data.failures > 0 ? data.failures + " mã lỗi · " : ""}
                 {data.error}
-              </div>
-            )}
-            {ob && data.paused.length > 0 && (
-              <div className="ob-muted">
-                Tạm dừng thông báo · Vẫn lưu lịch sử{" "}
-                {data.paused.map((s) => (
-                  <button
-                    key={s}
-                    title={"Bật lại báo " + s}
-                    onClick={() => pause(s)}
-                  >
-                    ▶ {s}
-                  </button>
-                ))}
               </div>
             )}
             {!groups.size && (
@@ -429,7 +449,9 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
                     aria-label={"Cảnh báo " + day(t) + " " + clock(t)}
                     tabIndex={0}
                   >
-                    <table className={depth ? "depth-history" : "price-history"}>
+                    <table
+                      className={depth ? "depth-history" : "price-history"}
+                    >
                       <thead>
                         <tr>
                           <th scope="col">Coin</th>
@@ -450,8 +472,9 @@ function Panel({ nodes, busy, addCoin, removeCoin, depth, ob, show }) {
                                     : "Biến động"}
                               </th>
                               <th scope="col">Volume USDT</th>
-                              <th scope="col">Buy / Sell</th>
-                              <th scope="col">Delta/Vol</th>
+                              <th scope="col">Toàn thị trường</th>
+                              <th scope="col">Top · Tài khoản</th>
+                              <th scope="col">Top · Vị thế</th>
                             </>
                           )}
                           <th scope="col">Thao tác</th>

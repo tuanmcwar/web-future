@@ -1,3 +1,4 @@
+import { PumpScore } from "../alerts/PumpScore.jsx";
 import React, {
   useState,
   useEffect,
@@ -241,7 +242,7 @@ export function Tags({ s, data }) {
     return () => clearTimeout(timer.current);
   }, [page, data.pausedHit?.t, !!rows.length]);
   const tags = [...(data.tags?.length ? data.tags : ["MANUAL"])].sort(
-    (a, b) => Number(b === "BASIS") - Number(a === "BASIS"),
+    (a, b) => Number(b.startsWith("PUMP")) - Number(a.startsWith("PUMP")),
   );
   if (data.pausedHit) tags.push("ORDERBOOK");
   if (rows.length) tags.push("TRADE");
@@ -261,7 +262,7 @@ export function Tags({ s, data }) {
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setTip({ tag, anchor }), 250);
         }
-        return (
+        const source = (
           <span
             className={"nodrag nopan source-" + kind}
             key={tag}
@@ -286,6 +287,13 @@ export function Tags({ s, data }) {
           >
             {tag}
           </span>
+        );
+        if (kind !== "pump") return source;
+        return (
+          <div className="pump-pair" key={tag}>
+            {source}
+            <PumpScore hit={data.pumps?.[tag]} />
+          </div>
         );
       })}
       {tip && tags.includes(tip.tag) && page === "book" && (

@@ -1,4 +1,13 @@
-# Future 4.0.0-beta.22
+# Future 4.0.0-beta.23
+
+## Thay đổi trong beta.23
+
+- Lịch sử Biến động giá hiển thị Long / Short của Toàn thị trường, Top · Tài khoản và Top · Vị thế. Các tỷ lệ trên 60% được in đậm. Tỷ lệ bằng 60% không tính.
+- BUY màu xanh ứng với Long, SELL màu đỏ ứng với Short. Tag 3/3 hoặc 2/3 đếm số cột cùng hướng. Chỉ hiện 1/3 nếu Top · Vị thế vượt ngưỡng và không có đa số ngược hướng. Rê chuột lên tag để xem tỷ lệ và thời điểm.
+- Mỗi PUMP dùng lần báo mới nhất của đúng coin và khung tương ứng. Tag điểm cùng cụm với PUMP, nối bằng nét dài 8px với opacity 50%. Menu chuột phải hiện ✓ và vô hiệu hóa nhóm đã thêm.
+- Web quét tỷ lệ sau khi lưu cảnh báo, dùng cùng giới hạn truy vấn với Tìm kiếm. Chỉ lấy dữ liệu đúng mốc đóng nến. Các nguồn chưa có hiển thị — và được thử lại. Dữ liệu đã lấy được giữ nguyên. Khi nâng cấp, web bổ sung các mốc cũ trong lịch sử 7 ngày khi mở trang tương ứng và các mốc PUMP đang theo dõi nếu Binance còn dữ liệu.
+- Order Book Basis gộp trạng thái quét và tạm dừng cùng hàng. Lịch sử Order Book chuyển ghi chú lên cạnh số mẫu. Khung hẹp tự xuống dòng khi cần.
+- Giữ nguyên điều kiện cảnh báo giá, Telegram và giao dịch. Không cần biến môi trường hay bảng dữ liệu mới.
 
 ## Thay đổi trong beta.22
 

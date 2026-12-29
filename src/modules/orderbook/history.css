@@ -132,3 +132,54 @@ main section.compare .samples {
     font-size: 11px;
   }
 }
+@container (min-width:981px) {
+  .report-top:has(.report-tags:empty) {
+    grid-template-columns: auto 1fr;
+  }
+  .report-top .report-tags:empty {
+    display: none;
+  }
+}
+.report-price {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 5px;
+  line-height: 1.4;
+}
+.report-price .warn {
+  margin-block: 0;
+  font-size: inherit;
+  color: var(--amber, #ffca78);
+  white-space: normal;
+}
+@container (max-width:980px) {
+  .report-top {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .report-top .report-tags:not(:empty) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .report-top .report-tags:empty {
+    display: none;
+  }
+}
+@container (max-width:530px) {
+  .report-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .report-price {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .report-price span {
+    padding-left: 6px;
+    margin-left: 6px;
+    white-space: normal;
+  }
+}

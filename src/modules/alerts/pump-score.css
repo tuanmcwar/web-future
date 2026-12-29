@@ -1,0 +1,82 @@
+.pump-pair {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  white-space: nowrap;
+}
+.source-tags .pump-pair .pump-score,
+.price-history .pump-score {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 3px 7px;
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  vertical-align: middle;
+  cursor: help;
+}
+.pump-score.long {
+  color: #60e980;
+  background: #4ade8017;
+}
+.pump-score.short {
+  color: var(--r);
+  background: color-mix(in srgb, var(--r) 10%, transparent);
+}
+.pump-pair .pump-score::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 1px);
+  width: 8px;
+  height: 1px;
+  transform: translateY(-50%);
+  background: currentColor;
+  opacity: 0.5;
+}
+.alerts .alert-grid table.price-history {
+  min-width: 1070px;
+}
+.alert-grid .price-history :is(th, td):not(:first-child) {
+  text-align: center;
+}
+.alert-grid .price-history th:first-child {
+  width: 22%;
+  text-align: left;
+}
+.alert-grid .price-history th:nth-child(2) {
+  width: 10%;
+}
+.alert-grid .price-history th:nth-child(3) {
+  width: 12%;
+}
+.alert-grid .price-history th:last-child {
+  width: 110px;
+}
+.price-history .ratio-pair {
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ob-status-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 12px 0;
+}
+.ob-status-line :is(.alert-status, .market-result, .ob-muted) {
+  margin: 0;
+  font-size: 13px;
+}
+.ob-status-line .ob-muted {
+  min-width: 0;
+  max-width: 100%;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}

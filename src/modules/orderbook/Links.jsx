@@ -117,15 +117,14 @@ export function BookMenu({ value, close, act, remove }) {
         </button>
       ) : (
         <>
-          {["BASIS", "PUMP"].map((g) => (
-            <button
-              key={g}
-              disabled={n.data.tags.some((t) => groupOf(t) === g)}
-              onClick={() => run("link", g)}
-            >
-              ＋ Thêm vào {g}
-            </button>
-          ))}
+          {["BASIS", "PUMP"].map((g) => {
+            const added = n.data.tags.some((t) => groupOf(t) === g);
+            return (
+              <button key={g} disabled={added} onClick={() => run("link", g)}>
+                {added ? "✓ Đã thêm vào" : "＋ Thêm vào"} {g}
+              </button>
+            );
+          })}
           {n.data.pausedHit && (
             <button
               style={{ color: "#ffac54" }}

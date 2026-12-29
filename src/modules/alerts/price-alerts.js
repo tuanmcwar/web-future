@@ -148,7 +148,7 @@ export function priceAlerts(
         db.exec("ROLLBACK TO price_hit; RELEASE price_hit");
         throw e;
       }
-      if (changed) notify(tracking, s);
+      if (changed) notify(tracking, s, end, rule.frame);
     }
     seen.set(s, end);
   }

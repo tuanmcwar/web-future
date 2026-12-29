@@ -1,3 +1,4 @@
+import { ratioQueue, attachPumpData } from "../modules/alerts/price-ratios.js";
 import { createInbox } from "../modules/notifications/inbox.js";
 import { makeBasisRatios } from "../modules/basis/basis-ratios.js";
 import { basis } from "../modules/basis/basis.js";
@@ -43,7 +44,8 @@ const alerts = priceAlerts(store.db, {
   stream,
   get,
   follow: (s, f, t) => followPrice(store, s, f, t),
-  notify(tracking, s) {
+  notify(tracking, s, t, frame) {
+    pumpQueue.add({ s, t, frame }, true);
     if (tracking) {
       if (tracking === "added" && active.has(s)) {
         active.get(s).stop();
@@ -57,7 +59,21 @@ const alerts = priceAlerts(store.db, {
     }, 120);
   },
 });
+const bookCards = () => attachPumpData(store.db, store.cards());
+const pumpQueue = ratioQueue(store.db, (pump) => emit({ pump }));
+for (const coin of bookCards())
+  for (const row of Object.values(coin.pumps || {})) pumpQueue.add(row);
+for (const row of store.db
+  .prepare("SELECT s,t,frame,body FROM price_hits WHERE t>? ORDER BY t DESC")
+  .all(Date.now() - 600000))
+  pumpQueue.add({ ...row, ratios: JSON.parse(row.body).ratios }, true);
+function priceView(page) {
+  const view = alerts.view(page);
+  for (const row of view.rows) pumpQueue.add(row);
+  return view;
+}
 function checkAlerts() {
+  pumpQueue.tick().catch((e) => console.warn("Long/Short", e.message));
   alerts.tick().catch((e) => console.warn("Cảnh báo", e.message));
 }
 const clients = new Set(),
@@ -73,7 +89,7 @@ function save(a, t) {
   if (saveDepth(a, t, store)) {
     const hit = depth.evaluate(a.s, t),
       basisHit = ob.evaluate(a.s, t);
-    if (basisHit) emit({ coins: store.cards() });
+    if (basisHit) emit({ coins: bookCards() });
     emit({ history: a.s, latest: store.latest(a.s), alerts: hit || basisHit });
   }
 }
@@ -101,7 +117,7 @@ function depthView(page, basisOnly = false) {
   };
 }
 function sync() {
-  const coins = store.cards();
+  const coins = bookCards();
   for (let [s, a] of active)
     if (!coins.some((c) => c.s === s)) {
       a.stop();
@@ -156,6 +172,8 @@ export {
   ob,
   alerts,
   checkAlerts,
+  priceView,
+  bookCards,
   clients,
   active,
   emit,

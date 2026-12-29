@@ -1,17 +1,8 @@
+import { PumpScore, RatioPair } from "./PumpScore.jsx";
 import Copy from "../../client/components/copy.jsx";
 import React from "react";
 import { signed, volume } from "./format.js";
 
-function Taker({ x, buy }) {
-  return (
-    <span
-      className={buy ? "green" : "red"}
-      style={{ fontWeight: x > 52 + 1e-9 ? 700 : 400 }}
-    >
-      {x == null ? "—" : x.toFixed(1) + "%"}
-    </span>
-  );
-}
 export function Actions({
   s,
   pause,
@@ -120,7 +111,7 @@ function DepthEntry({ row, show, ...props }) {
   );
 }
 function Entry({ row, show, ...props }) {
-  const { s, vol, change, buy, sell, dv } = row;
+  const { s, vol, change, ratios } = row;
   return (
     <tr className="hit">
       <td>
@@ -130,7 +121,7 @@ function Entry({ row, show, ...props }) {
         >
           {s}
         </button>
-        <Copy s={s} />
+        <Copy s={s} /> <PumpScore hit={row} />
       </td>
       <td>
         <b className={change > 0 ? "green" : "red"}>
@@ -145,15 +136,11 @@ function Entry({ row, show, ...props }) {
       >
         {volume.format(vol)}
       </td>
-      <td>
-        <Taker x={buy} buy /> <span className="divider">/</span>{" "}
-        <Taker x={sell} />
-      </td>
-      <td>
-        <b className={dv > 0 ? "green" : dv < 0 ? "red" : ""}>
-          {signed(dv, 1)}
-        </b>
-      </td>
+      {[0, 1, 2].map((i) => (
+        <td key={i}>
+          <RatioPair pair={ratios?.[i]} />
+        </td>
+      ))}
       <td>
         <Actions s={s} {...props} />
       </td>

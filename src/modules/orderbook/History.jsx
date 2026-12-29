@@ -52,6 +52,21 @@ function HistoryEntry({ d, highlight, depth = 5 }) {
               {a.count}/{a.expected} mẫu
             </span>
           )}
+          {a && a.count < a.expected && (
+            <span className="amber">Chưa đủ 15 phút</span>
+          )}
+          {a?.limited > 0 && (
+            <span className="amber">
+              {a.limited} mẫu thiếu độ sâu ±{depth}%
+            </span>
+          )}
+          {!a && <span>Chưa có dữ liệu trung bình cho kỳ trước.</span>}
+          {!d.onlyAverage &&
+            (depth === 5 ? (
+              <Warning d={d} />
+            ) : d.ten?.limited ? (
+              <span className="warn">Thiếu độ sâu ±10%</span>
+            ) : null)}
         </span>
       </div>
       <table>
@@ -87,28 +102,6 @@ function HistoryEntry({ d, highlight, depth = 5 }) {
           </tr>
         </tbody>
       </table>
-      {!d.onlyAverage &&
-        (depth === 5 ? (
-          <Warning d={d} />
-        ) : d.ten?.limited ? (
-          <div className="warn">Thiếu độ sâu ±10%</div>
-        ) : null)}
-      {a ? (
-        (a.count < a.expected || a.limited > 0) && (
-          <div className="samples">
-            {a.count < a.expected && (
-              <span className="amber">Chưa đủ 15 phút</span>
-            )}
-            {a.limited > 0 && (
-              <span className="amber">
-                {a.limited} mẫu thiếu độ sâu ±{depth}%
-              </span>
-            )}
-          </div>
-        )
-      ) : (
-        <div className="samples">Chưa có dữ liệu trung bình cho kỳ trước.</div>
-      )}
     </section>
   );
 }

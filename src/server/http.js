@@ -27,6 +27,8 @@ import {
   ob,
   alerts,
   checkAlerts,
+  priceView,
+  bookCards,
   clients,
   active,
   emit,
@@ -182,7 +184,7 @@ const server = createServer(async (req, res) => {
     if (path === "/depth-alerts" && req.method === "GET")
       return reply(depthView(q.get("page")));
     if (path === "/alerts" && req.method === "GET")
-      return reply(alerts.view(q.get("page")));
+      return reply(priceView(q.get("page")));
     if (path === "/basis")
       return reply(basisApp.view(q.get("kind"), q.get("page")));
     if (
@@ -268,7 +270,7 @@ const server = createServer(async (req, res) => {
       res.valid = valid;
       clients.add(res);
       res.on("close", () => clients.delete(res));
-      emit({ coins: store.cards(), now: Date.now(), reset: true }, [res]);
+      emit({ coins: bookCards(), now: Date.now(), reset: true }, [res]);
       for (let { s, status, data } of active.values())
         emit({ s, status, data }, [res]);
       return;
@@ -345,7 +347,7 @@ const server = createServer(async (req, res) => {
     }
     if (input.op === "obPause") {
       ob.pause(symbolOf(input.name), input.paused, input.at);
-      emit({ coins: store.cards(), alerts: true });
+      emit({ coins: bookCards(), alerts: true });
       return reply(depthView(input.page, true));
     }
     if (input.op === "depthSettings") {
@@ -356,7 +358,7 @@ const server = createServer(async (req, res) => {
     if (input.op === "priceSettings") {
       alerts.configure(input.rule);
       checkAlerts();
-      return reply(alerts.view());
+      return reply(priceView());
     }
     if (input.op === "search") return reply(search.start(input.filter));
     if (input.op === "stopSearch") return reply(search.stop());

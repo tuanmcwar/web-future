@@ -18,11 +18,11 @@ function Left({ expires }) {
 function Warning({ d, range = 5 }) {
   if (d.buy.range >= range && d.sell.range >= range) return null;
   return (
-    <div className="warn">
+    <span className="warn">
       ⚠ Thiếu độ sâu ±{range}% · BUY −
       {price(Math.floor(d.buy.range * 10000) / 10000)}% / SELL +
       {price(Math.floor(d.sell.range * 10000) / 10000)}%
-    </div>
+    </span>
   );
 }
 function HistoryValues({ latest }) {
@@ -145,11 +145,16 @@ function Card({ id, data }) {
         .join(" ")}
     >
       {alarm && runningLight}
-      {!selected && ["BASIS", "PUMP"].map((group) =>
-        data.tags?.some((tag) => groupOf(tag) === group) ? (
-          <span key={group} className={"wire-dot wire-" + group} aria-hidden="true" />
-        ) : null,
-      )}
+      {!selected &&
+        ["BASIS", "PUMP"].map((group) =>
+          data.tags?.some((tag) => groupOf(tag) === group) ? (
+            <span
+              key={group}
+              className={"wire-dot wire-" + group}
+              aria-hidden="true"
+            />
+          ) : null,
+        )}
       <div className="row">
         <h3>
           <i>▥</i>

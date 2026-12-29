@@ -24,6 +24,22 @@ export function useMarketEvents(setNodes) {
           }),
         );
       if (a.alerts) window.dispatchEvent(new Event("alert-change"));
+      if (a.pump) {
+        const { s, t, frame } = a.pump;
+        setNodes((nodes) =>
+          nodes.map((node) => {
+            if (node.id !== s || !node.data.pumps) return node;
+            const pumps = { ...node.data.pumps };
+            for (const [tag, row] of Object.entries(pumps)) {
+              if (row.t === t && row.frame === frame) pumps[tag] = a.pump;
+            }
+            return { ...node, data: { ...node.data, pumps } };
+          }),
+        );
+        window.dispatchEvent(
+          new CustomEvent("pump-ratios", { detail: a.pump }),
+        );
+      }
       if (a.now) {
         delta.current = a.now - Date.now();
         setNow(a.now);
@@ -40,7 +56,12 @@ export function useMarketEvents(setNodes) {
             return n?.dragging
               ? {
                   ...n,
-                  data: { ...n.data, pausedHit: c.pausedHit, latest: c.latest },
+                  data: {
+                    ...n.data,
+                    pumps: c.pumps,
+                    pausedHit: c.pausedHit,
+                    latest: c.latest,
+                  },
                 }
               : {
                   id: c.s,
@@ -51,6 +72,7 @@ export function useMarketEvents(setNodes) {
                     boardWidth: c.boardWidth,
                     expires: c.expires,
                     tags: c.tags,
+                    pumps: c.pumps,
                     pausedHit: c.pausedHit,
                     latest: c.latest,
                   },
