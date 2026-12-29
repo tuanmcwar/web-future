@@ -25,15 +25,33 @@ function HistoryEntry({ d, highlight, depth = 5 }) {
     };
   }
   const a = d.average;
+  const reports = d.reports || [];
   const sideColor = (v) => (v > 0 ? "green" : v < 0 ? "red" : "");
   return (
-    <section className={highlight ? "compare signal-match" : "compare"}>
-      <div className="row">
+    <section
+      data-target={highlight || undefined}
+      className={
+        highlight || reports.length ? "compare signal-match" : "compare"
+      }
+    >
+      <div className="report-top">
         <b>◷　{time(d.t)}</b>
-        <span>
+        <span className="report-tags">
+          {reports.map(([label, kind]) => (
+            <b key={label} className="report-tag" data-tag={kind}>
+              {label}
+            </b>
+          ))}
+        </span>
+        <span className="report-price">
           {d.onlyAverage
             ? "Chưa có ảnh chụp"
             : "Giá giữa bid/ask　" + price(d.mid)}
+          {a && (
+            <span className={a.count < a.expected ? "amber" : ""}>
+              {a.count}/{a.expected} mẫu
+            </span>
+          )}
         </span>
       </div>
       <table>
@@ -76,24 +94,38 @@ function HistoryEntry({ d, highlight, depth = 5 }) {
           <div className="warn">Thiếu độ sâu ±10%</div>
         ) : null)}
       {a ? (
-        <div className="samples">
-          <span className={a.count < a.expected ? "amber" : ""}>
-            {a.count}/{a.expected} mẫu
-            {a.count < a.expected ? " · Chưa đủ 15 phút" : ""}
-          </span>
-          {a.limited > 0 && (
-            <span className="amber">
-              {a.limited} mẫu thiếu độ sâu ±{depth}%
-            </span>
-          )}
-        </div>
+        (a.count < a.expected || a.limited > 0) && (
+          <div className="samples">
+            {a.count < a.expected && (
+              <span className="amber">Chưa đủ 15 phút</span>
+            )}
+            {a.limited > 0 && (
+              <span className="amber">
+                {a.limited} mẫu thiếu độ sâu ±{depth}%
+              </span>
+            )}
+          </div>
+        )
       ) : (
         <div className="samples">Chưa có dữ liệu trung bình cho kỳ trước.</div>
       )}
     </section>
   );
 }
-function History({ s, signalTime, ob = false, depth = 5 }) {
+function History({ heading, s, signalTime, ob = false, depth = 5 }) {
+  const [revision, update] = useState(0);
+  useEffect(() => {
+    let timer;
+    function refresh() {
+      clearTimeout(timer);
+      timer = setTimeout(() => update((n) => n + 1), 450);
+    }
+    window.addEventListener("alert-change", refresh);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("alert-change", refresh);
+    };
+  }, []);
   const { rev } = useContext(Context);
   const anchor = useRef(null),
     pending = useRef(ob ? "signal" : null);
@@ -124,20 +156,23 @@ function History({ s, signalTime, ob = false, depth = 5 }) {
         }
       });
     return () => (current = false);
-  }, [page, s, rev[s], signalTime]);
+  }, [page, s, rev[s], signalTime, revision]);
   useEffect(() => {
     if (!pending.current || !anchor.current) return;
     const main = anchor.current.closest("main");
     if (pending.current === "signal")
-      main.querySelector(".signal-match")?.scrollIntoView({ block: "center" });
+      main.querySelector("[data-target]")?.scrollIntoView({ block: "center" });
     else main.scrollTop = 0;
     pending.current = null;
   }, [h]);
   if (!h || h.error) return <p>{h?.error || "Đang tải…"}</p>;
   return (
     <>
-      <div ref={anchor} className="history-count">
-        ±{depth}% · {h.n} bản ghi
+      <div className={heading ? "book-summary" : undefined}>
+        {heading}
+        <div ref={anchor} className="history-count">
+          ±{depth}% · {h.n} bản ghi
+        </div>
       </div>
       {signalTime && h.n > 0 && (
         <div className="signal-note">

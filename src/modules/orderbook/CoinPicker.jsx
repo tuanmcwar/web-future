@@ -1,3 +1,4 @@
+import { watchTags } from "./history-tags.js";
 import React, {
   useState,
   useRef,
@@ -16,6 +17,7 @@ export function CoinPicker({ symbol, nodes, onChoose, allowNew = false }) {
     trigger = useRef(null),
     list = useRef(null);
   const listId = useId();
+  const bySymbol = new Map(nodes.map((n) => [n.id, n]));
   const matches = matchingSymbols(nodes, query);
   let candidate;
   if (allowNew && query.trim()) {
@@ -166,6 +168,13 @@ export function CoinPicker({ symbol, nodes, onChoose, allowNew = false }) {
                 onClick={() => choose(s)}
               >
                 {s}
+                <span className="watch-tags">
+                  {watchTags(bySymbol.get(s)).map((tag) => (
+                    <b className="report-tag" data-tag={tag} key={tag}>
+                      {tag}
+                    </b>
+                  ))}
+                </span>
                 {allowNew &&
                   s === candidate &&
                   !nodes.some((n) => n.id === s) &&

@@ -1,3 +1,4 @@
+import { ChartTools } from "../../client/components/ChartTools.jsx";
 import { allows, maximum } from "./leverage.js";
 import { TradeNotices } from "./TradeNotices.jsx";
 import { useTrading } from "./useTrading.js";
@@ -303,6 +304,13 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
               allowNew
             />
             <span key={frame + selection} className="trade-ohlc" ref={info} />
+            <ChartTools
+              symbol={symbol}
+              mode={ledger.mode}
+              button={button}
+              armed={armed}
+              disabled={!bars}
+            />
             <div>
               {["1m", "5m", "15m", "1h"].map((f) => (
                 <button
@@ -314,9 +322,6 @@ function Desk({ nodes, openSettings, serverNow, real, ledger, symbol, coin }) {
                 </button>
               ))}
             </div>
-            <button disabled={!bars} ref={button} aria-pressed={armed}>
-              Đo %
-            </button>
             <button title="Phóng to / thu nhỏ" onClick={() => expand(!full)}>
               {full ? "×" : "⛶"}
             </button>

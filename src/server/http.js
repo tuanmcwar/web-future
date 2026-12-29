@@ -1,3 +1,5 @@
+import { reportTags } from "../modules/orderbook/history-tags.js";
+import { fundingReader } from "./chart-funding.js";
 import {
   latestHit,
   chartSignals,
@@ -50,6 +52,7 @@ async function readPayload(req) {
   throw Error("Dữ liệu không hợp lệ");
 }
 
+const funding = fundingReader();
 const desk = tradingDesk(store, auth.options, process.env, exchange, notices);
 setInterval(() => {
   if (!store.healthy || store.healthy())
@@ -119,6 +122,14 @@ const server = createServer(async (req, res) => {
         return reply(result);
       } catch {
         return reply({ error: "Chưa xác minh được IP máy chủ." }, 502);
+      }
+    }
+    if (path === "/chart-funding" && req.method === "GET") {
+      const s = symbolOf(q.get("s") || "");
+      try {
+        return reply(await funding(s, q.get("mode") || "REAL"));
+      } catch {
+        return reply({ error: "Funding chưa cập nhật" }, 503);
       }
     }
     if (path === "/trade-market" && req.method === "GET") {
@@ -285,14 +296,11 @@ const server = createServer(async (req, res) => {
         return reply({ error: "Coin đã bị xóa" }, 404);
       return reply(result);
     }
-    if (path === "/history")
-      return reply(
-        store.history(
-          symbolOf(q.get("s")),
-          q.get("page"),
-          Number(q.get("signal")),
-        ),
-      );
+    if (path === "/history") {
+      const s = symbolOf(q.get("s"));
+      const page = store.history(s, q.get("page"), Number(q.get("signal")));
+      return reply({ ...page, rows: reportTags(store.db, s, page.rows) });
+    }
     if (
       path !== "/action" ||
       req.method !== "POST" ||

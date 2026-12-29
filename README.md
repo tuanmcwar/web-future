@@ -1,4 +1,12 @@
-# Future 4.0.0-beta.21
+# Future 4.0.0-beta.22
+
+## Thay đổi trong beta.22
+
+- Chart nến, biểu đồ đường Basis và Trade có thước đo % và Funding hiện tại. Nhấn thước rồi kéo để đo, nhấn Esc để bỏ phép đo. Trên Basis, phép đo dựa trên giá tại hai điểm kéo và số khoảng nến giữa chúng.
+- Funding là dữ liệu hiện tại kể cả khi xem Lúc cảnh báo. Trade dùng môi trường DEMO hoặc REAL đang chọn. Các chart phân tích dùng thị trường Futures công khai. Đồng hồ chạy mỗi giây, Funding cập nhật mỗi 15 giây khi mở chart. Dấu gạch ngang khi không tải được hoặc đã qua kỳ.
+- Danh sách theo dõi chỉ hiện BASIS, PUMP và MANUAL. Chart và Basis của Order Book bỏ dòng Tín hiệu và hai nút quản lý coin. Vẫn có thể gia hạn và xóa trong Lịch sử.
+- Lịch sử Order Book gọn hơn, hiện số mẫu cạnh giá giữa. Tag ở giữa bản ghi sử dụng các cảnh báo còn lưu của cùng coin, cùng kỳ 15 phút. Không tính các mốc OB Basis đã tạm dừng.
+- Không cần thêm biến môi trường hoặc thay đổi cấu trúc cơ sở dữ liệu.
 
 ## Thay đổi trong beta.21
 

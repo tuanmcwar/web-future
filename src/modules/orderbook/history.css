@@ -2,3 +2,133 @@
   margin: 18px 0;
   font-size: 14px;
 }
+.book-summary,
+.report-top {
+  display: grid;
+  align-items: center;
+  gap: 8px 12px;
+  grid-template-columns: 1fr auto 1fr;
+}
+.book-summary {
+  margin: 4px 0 16px;
+  grid-template-columns: auto 1fr auto;
+}
+.book-summary .caption {
+  font-size: 16px;
+}
+.book-summary .mid,
+.book-summary .history-count {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+}
+main section.compare,
+main .basis-data section.compare {
+  padding: 10px;
+  font-size: 13px;
+}
+main section.compare.signal-match {
+  background: var(--selected);
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+main section.compare.signal-match :is(td, th):last-child {
+  background: transparent;
+}
+main section.compare table {
+  margin-top: 8px;
+  font-size: 13px;
+}
+main section.compare :is(td, th) {
+  padding: 8px 10px;
+}
+main section.compare th,
+main section.compare :is(td, th):first-child {
+  font-size: 12px;
+}
+main section.compare .samples {
+  margin: 4px 0 0;
+  font-size: 11px;
+}
+.report-top {
+  font-variant-numeric: tabular-nums;
+}
+.report-price {
+  justify-self: end;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: right;
+}
+.report-price span {
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--edge);
+  white-space: nowrap;
+}
+.report-tags,
+.watch-tags {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.watch-tags {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.report-tag {
+  font:
+    700 10px/1.4 Arial,
+    sans-serif;
+  white-space: nowrap;
+  color: var(--muted);
+  border-radius: 4px;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+.report-tag:is([data-tag="BASIS"], [data-tag="recovery"]) {
+  color: #6dcbff;
+}
+.report-tag:is([data-tag="PUMP"], [data-tag="price"]) {
+  color: #57dfab;
+}
+.report-tag[data-tag="ob"] {
+  color: #ffbb61;
+}
+.report-tag[data-tag="pump"] {
+  color: #c89cff;
+}
+.report-tag[data-tag="depth"] {
+  color: #ff919a;
+}
+@container (max-width:800px) {
+  .book-summary,
+  .report-top {
+    grid-template-columns: 1fr auto;
+  }
+  .book-summary .mid,
+  .report-top .report-tags:not(:empty) {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .report-top .report-tags:empty {
+    display: none;
+  }
+  .report-price span {
+    display: inline-block;
+  }
+}
+@container (max-width:480px) {
+  .book-summary .caption {
+    font-size: 12px;
+  }
+  .report-top,
+  .report-price {
+    font-size: 11px;
+  }
+  main section.compare :is(td, th) {
+    padding: 7px 2px;
+    font-size: 11px;
+  }
+}

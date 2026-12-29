@@ -1,3 +1,4 @@
+import { ChartTools } from "../../client/components/ChartTools.jsx";
 import { useChartData } from "./useChartData.js";
 import { gesture, viewport, labels, placeLabels } from "./basis-view.js";
 import React, { useEffect, useState, useRef } from "react";
@@ -34,6 +35,26 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
   const { data, err } = useChartData(hit, live, linked);
   const [cursor, point] = useState(null);
   const pan = useRef();
+  const [armed, arm] = useState(false);
+  const [range, mark] = useState(null);
+  const measuring = useRef(null);
+  function cancelMeasure() {
+    measuring.current = null;
+    mark(null);
+    arm(false);
+  }
+  useEffect(() => {
+    if (!armed && !range) return;
+    function escape(e) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        cancelMeasure();
+      }
+    }
+    window.addEventListener("keydown", escape, true);
+    return () => window.removeEventListener("keydown", escape, true);
+  }, [armed, !!range]);
+  useEffect(cancelMeasure, [hit.s, live, view.count, view.offset]);
   const last = data.at(-1),
     total = data.length;
   const { count, offset } = viewport(total, view);
@@ -95,8 +116,28 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
       distance: b == null ? 1 : Math.max(1, Math.abs(a - b)),
     };
   }
+  function measurePoint(e) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const index = Math.round(fraction(e.clientX, rect) * (rows.length - 1));
+    const y = Math.max(
+      0,
+      Math.min(h, ((e.clientY - rect.top) * h) / rect.height),
+    );
+    const value = min + ((y - Y(min)) * span) / (Y(min + span) - Y(min));
+    return { time: rows[index].t, value: Math.max(min, Math.min(max, value)) };
+  }
   function down(e) {
     if (e.button !== 0 || fingers.current.size >= 2) return;
+    if (measuring.current != null) return;
+    if ((armed || e.shiftKey) && !fingers.current.size) {
+      e.currentTarget.setPointerCapture(e.pointerId);
+      measuring.current = e.pointerId;
+      const pt = measurePoint(e);
+      arm(true);
+      mark([pt, pt]);
+      return;
+    }
+    if (range) mark(null);
     pan.current.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     fingers.current.set(e.pointerId, e.clientX);
@@ -104,10 +145,21 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
     point(fraction(drag.current.mid, e.currentTarget.getBoundingClientRect()));
   }
   function up(e) {
+    if (measuring.current === e.pointerId) {
+      measuring.current = null;
+      if (e.type === "pointercancel") mark(null);
+      arm(false);
+      return;
+    }
     if (!fingers.current.delete(e.pointerId)) return;
     drag.current = fingers.current.size ? { ...positions(), view } : null;
   }
   function follow(e) {
+    if (measuring.current === e.pointerId) {
+      const pt = measurePoint(e);
+      mark((old) => old && [old[0], pt]);
+      return;
+    }
     const box = e.currentTarget.getBoundingClientRect();
     if (!fingers.current.has(e.pointerId)) {
       point(fraction(e.clientX, box));
@@ -140,6 +192,49 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
       linked
         ? h - 106 - ((h - 192) * (p - min)) / span
         : h - 65 - ((h - 124) * (p - min)) / span;
+  function overlay() {
+    if (!range) return null;
+    const [a, b] = range;
+    const indexes = range.map((pt) =>
+      rows.findIndex((row) => row.t === pt.time),
+    );
+    if (indexes.includes(-1) || !(a.value > 0)) return null;
+    const [x1, x2] = indexes.map(X),
+      y1 = Y(a.value),
+      y2 = Y(b.value);
+    const pct = (b.value / a.value - 1) * 100;
+    const color = pct >= 0 ? "#54dfb6" : "#ff7a88";
+    const cx = Math.min(w - 75, Math.max(75, (x1 + x2) / 2));
+    const cy = Math.max(18, Math.min(y1, y2) - 20);
+    return (
+      <g className="basis-measurement" pointerEvents="none">
+        <rect
+          x={Math.min(x1, x2)}
+          y={Math.min(y1, y2)}
+          width={Math.abs(x1 - x2)}
+          height={Math.abs(y1 - y2)}
+          fill={color}
+          fillOpacity=".13"
+          stroke={color}
+          strokeDasharray="4 3"
+        />
+        <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth="2" />
+        <rect
+          x={cx - 72}
+          y={cy - 13}
+          width="144"
+          height="26"
+          rx="5"
+          fill="var(--raised)"
+          stroke={color}
+        />
+        <text x={cx} y={cy + 4} textAnchor="middle" fill={color}>
+          {pct > 0 ? "+" : ""}
+          {pct.toFixed(2)}% · {Math.abs(indexes[1] - indexes[0])} nến
+        </text>
+      </g>
+    );
+  }
   const delta = (j) => {
     const a = rows[j],
       b = data[start + j - 1];
@@ -212,6 +307,14 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
             {live && <span className="amber">◌ Đang chạy</span>}
           </>
         )}
+        <ChartTools
+          symbol={hit.s}
+          armed={armed}
+          toggle={() => {
+            mark(null);
+            arm(!armed);
+          }}
+        />
       </div>
       {err && <div className="warn">{err} · Đang thử lại</div>}
       <div
@@ -237,6 +340,9 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
             />
           )}
           <svg
+            style={
+              armed ? { cursor: "crosshair", touchAction: "none" } : undefined
+            }
             role="img"
             aria-label="Giá Futures và Index theo giờ Việt Nam"
             viewBox={"0 0 " + w + " " + h}
@@ -389,6 +495,7 @@ function Chart({ hit, view, setView, live, linked = false, groups }) {
                 {fmt(rows[k].b)}
               </text>
             ))}
+            {overlay()}
           </svg>
         </div>
       </div>

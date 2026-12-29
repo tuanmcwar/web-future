@@ -1,0 +1,132 @@
+.basis-detail .price-legend {
+  padding: 5px 14px;
+  gap: 6px 12px;
+}
+.basis-detail .basis-key {
+  align-items: center;
+  gap: 6px 12px;
+}
+:is(.basis-key, .price-legend, .trade-buttons) button.chart-measure {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 30px;
+  padding: 0 !important;
+  margin: 0 auto;
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--inset);
+  border: 1px solid var(--line);
+}
+:is(.basis-key, .price-legend, .trade-buttons)
+  button.chart-measure:is(:hover, [aria-pressed="true"]) {
+  background: var(--selected);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.chart-funding {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.chart-funding b:last-child {
+  color: var(--text);
+}
+.trade-chart .trade-buttons .chart-funding {
+  font-size: 12px;
+  gap: 5px;
+}
+.trade-chart .trade-buttons button.chart-measure {
+  margin: 0 auto;
+}
+@container (max-width:850px) {
+  .price-legend > span:first-of-type {
+    order: 4;
+    width: 100%;
+    font-size: 12px;
+  }
+  .chart-funding {
+    font-size: 11px;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .basis-detail .price-legend {
+    padding: 4px 6px;
+    gap: 5px;
+  }
+}
+.price-canvas {
+  container-type: inline-size;
+}
+.price-legend > span:first-of-type {
+  min-width: 0;
+  max-width: calc(100% - 465px);
+  overflow-wrap: anywhere;
+}
+.chart-funding {
+  margin-left: auto;
+}
+@container (max-width:850px) {
+  .basis-detail .price-legend > span:first-of-type {
+    max-width: 100%;
+    order: 4;
+    flex-basis: 100%;
+    white-space: normal;
+  }
+}
+@container (max-width:400px) {
+  .basis-detail .price-legend strong {
+    font-size: 10px;
+  }
+  .price-legend .chart-funding {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .basis-detail .price-legend .chart-measure {
+    width: 26px;
+    height: 26px;
+  }
+}
+.trade-page .trade-chart .trade-buttons .chart-funding {
+  order: 3;
+}
+.trade-page .trade-chart .trade-buttons > div {
+  margin-left: 0;
+}
+.trade-page .trade-chart .trade-buttons .chart-measure {
+  margin-inline: auto;
+}
+@container (max-width:1010px) {
+  .trade-page .trade-chart .trade-buttons .trade-ohlc {
+    order: 5;
+    width: 100%;
+  }
+}
+@container (max-width:610px) {
+  .trade-page .trade-chart .trade-buttons > div {
+    order: 4;
+  }
+  .trade-page .trade-chart .trade-buttons > button[title^="Phóng"] {
+    order: 4;
+  }
+}
+.trade-page
+  .trade-chart
+  .trade-buttons
+  button.chart-measure[aria-pressed="false"] {
+  border-color: var(--line);
+  background: var(--inset);
+}
+.trade-page
+  .trade-chart
+  .trade-buttons
+  button.chart-measure[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--selected);
+  border-color: var(--accent);
+}

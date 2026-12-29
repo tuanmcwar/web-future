@@ -7,7 +7,7 @@ import {
   useSignals,
 } from "../alerts/PriceChart.jsx";
 import { initialFilters } from "../alerts/markers.js";
-import { date, read } from "./display.js";
+import { read } from "./display.js";
 
 export function BookChart({ s, tab }) {
   const [hit, set] = useState(),
@@ -28,9 +28,6 @@ export function BookChart({ s, tab }) {
   if (!hit) return <p>{err || "Đang tải…"}</p>;
   return (
     <>
-      {!!hit.t && (
-        <small className="basis-caption">Tín hiệu · {date(hit.t)} VN</small>
-      )}
       {tab === "chart" ? <PriceChart hit={hit} /> : <LinkedBasis hit={hit} />}
     </>
   );

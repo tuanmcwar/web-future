@@ -1,3 +1,4 @@
+import { ChartTools } from "../../client/components/ChartTools.jsx";
 import { groupSignals, types, initialFilters } from "./markers.js";
 import React, { useMemo, useEffect, useRef, useState } from "react";
 import { chartSteps } from "./chart-values.js";
@@ -55,6 +56,7 @@ function Plot({ groups, armed, hit, frame, live, report, button, onMode }) {
             {hit.s} · {frame}
           </strong>
           <span />
+          <ChartTools symbol={hit.s} button={button} armed={armed} />
         </div>
         <div
           className="price-plot"
@@ -162,26 +164,6 @@ export function PriceChart({ hit }) {
         {live && !hit.plain && (
           <SignalOptions filters={filters} choose={choose} />
         )}
-        <button
-          ref={button}
-          type="button"
-          className="measure-tool"
-          aria-label="Đo biến động giá"
-          title="Đo biến động giá (Shift + kéo)"
-          aria-pressed={armed}
-        >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.65"
-            strokeLinejoin="round"
-          >
-            <path d="M2 16 16 2l6 6L8 22zM6 12l3 3m0-6 2 2m1-5 3 3m0-6 2 2" />
-          </svg>
-        </button>
         <div className="price-frames">
           {Object.keys(chartSteps).map((f) => (
             <button

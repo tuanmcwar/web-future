@@ -64,18 +64,6 @@ function Details({
         />
       </header>
       <main key={tab}>
-        {tab === "history" && (
-          <div className="caption">
-            📚 ORDER BOOK HISTORY • {s}
-            <Copy key={s} s={s} />
-          </div>
-        )}
-        {tab === "history" && (
-          <div className="mid">
-            <Left expires={coin.data.expires} /> · Hết hạn{" "}
-            {time(coin.data.expires)}
-          </div>
-        )}
         {charting ? (
           <BookChart
             key={JSON.stringify([s, coin.data.tags, coin.data.pausedHit?.t])}
@@ -85,7 +73,23 @@ function Details({
         ) : tab === "volume" ? (
           <Volume symbol={s} />
         ) : tab === "history" ? (
-          <History key={s} s={s} signalTime={signalTime} ob={!!signalTime} />
+          <History
+            heading={
+              <>
+                <div className="caption">
+                  📚 ORDER BOOK HISTORY • {s} <Copy key={s} s={s} />
+                </div>
+                <div className="mid">
+                  <Left expires={coin.data.expires} /> · Hết hạn{" "}
+                  {time(coin.data.expires)}
+                </div>
+              </>
+            }
+            key={s}
+            s={s}
+            signalTime={signalTime}
+            ob={!!signalTime}
+          />
         ) : tab === "ratio" ? (
           <Analytics key={s} s={s} kind="ratio" />
         ) : (
@@ -131,12 +135,14 @@ function Details({
             />
           </>
         )}
-        <div className="actions">
-          <button onClick={() => act("renew", s)}>＋ Gia hạn 12h</button>
-          <button className="red" onClick={() => removeCoin(s)}>
-            Xóa coin
-          </button>
-        </div>
+        {!charting && (
+          <div className="actions">
+            <button onClick={() => act("renew", s)}>＋ Gia hạn 12h</button>
+            <button className="red" onClick={() => removeCoin(s)}>
+              Xóa coin
+            </button>
+          </div>
+        )}
       </main>
     </Drawer>
   );
