@@ -173,6 +173,7 @@ export {
   alerts,
   checkAlerts,
   priceView,
+  pumpQueue,
   bookCards,
   clients,
   active,

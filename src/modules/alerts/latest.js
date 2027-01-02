@@ -26,19 +26,22 @@ export function latestHit(db, s, tag, now = Date.now()) {
   );
 }
 
-// Only timestamps and signal types are needed by the candle overlay.
+// PUMP snapshots belong to the original symbol, close time and source frame.
 export function chartSignals(db, s, now = Date.now()) {
   const cut = now - 7 * 86400000;
   return db
     .prepare(
       `
-    SELECT kind,t,'15m' AS frame FROM basis_hits WHERE s=? AND t>? AND kind IN ('recovery','pump')
-    UNION ALL SELECT 'price',t,frame FROM price_hits WHERE s=? AND t>?
-    UNION ALL SELECT 'ob',t,'15m' FROM ob_hits WHERE s=? AND t>? AND coalesce(json_extract(body,'$.muted'),0)=0
+    SELECT kind,t,'15m' AS frame,NULL AS ratios FROM basis_hits WHERE s=? AND t>? AND kind IN ('recovery','pump')
+    UNION ALL SELECT 'price',t,frame,json_extract(body,'$.ratios') FROM price_hits WHERE s=? AND t>?
+    UNION ALL SELECT 'ob',t,'15m',NULL FROM ob_hits WHERE s=? AND t>? AND coalesce(json_extract(body,'$.muted'),0)=0
     ORDER BY t DESC,kind,frame
   `,
     )
-    .all(s, cut, s, cut, s, cut);
+    .all(s, cut, s, cut, s, cut)
+    .map(({ ratios, ...row }) =>
+      ratios ? { ...row, ratios: JSON.parse(ratios) } : row,
+    );
 }
 
 export function bookContext(db, s, now = Date.now()) {

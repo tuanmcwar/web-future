@@ -80,3 +80,22 @@
   gap: 6px;
   overflow-wrap: anywhere;
 }
+
+.signal-layer .price-marker b.pump-pair {
+  color: var(--tone);
+  width: max-content;
+}
+.signal-layer .price-marker b.pump-pair[hidden] {
+  display: none;
+}
+.price-marker .pump-pair .pump-score {
+  position: absolute;
+  left: calc(100% + 9px);
+  top: -1px;
+  padding: 4px 7px;
+  font: inherit;
+  font-style: normal;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 15%, #091520);
+}

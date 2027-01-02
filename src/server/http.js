@@ -28,6 +28,7 @@ import {
   alerts,
   checkAlerts,
   priceView,
+  pumpQueue,
   bookCards,
   clients,
   active,
@@ -167,8 +168,20 @@ const server = createServer(async (req, res) => {
       const item = bookContext(store.db, symbolOf(q.get("s")));
       return item ? reply(item) : reply({ error: "Coin đã hết hạn." }, 404);
     }
-    if (path === "/chart-signals" && req.method === "GET")
-      return reply(chartSignals(store.db, symbolOf(q.get("s"))));
+    if (path === "/chart-signals" && req.method === "GET") {
+      const s = symbolOf(q.get("s"));
+      const rows = chartSignals(store.db, s);
+      if (q.get("pump") === "1") {
+        for (const row of rows) {
+          if (
+            row.kind === "price" &&
+            (!q.has("at") || row.t === Number(q.get("at")))
+          )
+            pumpQueue.add({ ...row, s });
+        }
+      }
+      return reply(rows);
+    }
     if (path === "/latest-hit" && req.method === "GET") {
       const row = latestHit(store.db, symbolOf(q.get("s")), q.get("tag"));
       return row

@@ -1,4 +1,10 @@
-# Future 4.0.0-beta.23
+# Future 4.0.0-beta.24
+
+## Thay đổi trong beta.24
+
+- Biểu đồ nến và đường Basis có đánh dấu PUMP hiển thị thêm 1/3, 2/3 hoặc 3/3 bên cạnh nhãn PUMP. Xanh là BUY, đỏ là SELL. Dây nối dài 8px và có độ mờ 50%.
+- Dùng tỷ lệ Long/Short của đúng lần báo và khung PUMP gốc. Khi đổi khung biểu đồ, tỷ lệ của tín hiệu giữ nguyên. Bỏ tick PUMP ẩn cả nhãn và tag. Chế độ Lúc cảnh báo chỉ hiện mốc đang xem.
+- Khi mở lớp PUMP, các mốc còn thiếu trong lịch sử 7 ngày được xếp hàng tải bổ sung từ Binance. Chưa đủ điều kiện thì chỉ hiện nhãn PUMP. Không cần đổi cấu hình hay tạo bảng mới.
 
 ## Thay đổi trong beta.23
 

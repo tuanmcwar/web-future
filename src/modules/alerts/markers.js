@@ -1,3 +1,4 @@
+import { pumpScore } from "../../shared/pump-score.js";
 import { signalIndex } from "./chart-values.js";
 export const types = {
   recovery: ["Basis", "#60caff"],
@@ -15,14 +16,18 @@ export function initialFilters(kind) {
 }
 export function groupSignals(rows, filters) {
   const groups = new Map();
-  for (const { kind, frame, t } of rows) {
+  for (const { kind, frame, t, ratios } of rows) {
     if (!filters[kind] || !Object.hasOwn(types, kind)) continue;
     const [name, color] = types[kind];
     const label = name + " " + (kind === "price" ? frame.toUpperCase() : "15m");
     if (!groups.has(t)) groups.set(t, new Map());
-    groups.get(t).set(label, color);
+    const score = kind === "price" ? pumpScore(ratios) : null;
+    groups.get(t).set(label, score ? [label, color, score] : [label, color]);
   }
-  return [...groups].map(([t, labels]) => ({ t, labels: [...labels] }));
+  return [...groups].map(([t, labels]) => ({
+    t,
+    labels: [...labels.values()],
+  }));
 }
 
 // One path per timestamp. Coincident signals share the same x and alternate colors.
@@ -53,10 +58,17 @@ export function markerLayer(host, scale, step, hit, stamp, maxLanes = 5) {
           .join(",") +
         ")",
     );
-    for (const [name, color] of row.labels) {
+    for (const [name, color, score] of row.labels) {
       const b = document.createElement("b");
       b.textContent = name;
       b.style.setProperty("--tone", color);
+      if (score) {
+        const badge = document.createElement("em");
+        badge.className = "pump-score " + score.side;
+        badge.textContent = score.count + "/3";
+        b.className = "pump-pair";
+        b.append(badge);
+      }
       el.append(b);
     }
     const time = document.createElement("span");
@@ -112,8 +124,14 @@ export function markerLayer(host, scale, step, hit, stamp, maxLanes = 5) {
       const el = nodes.get(row.t) || make(row);
       el.style.left = x + "px";
       el.style.bottom = bottom + "px";
-      row.labels.forEach(([title], j) =>
-        place(el.children[j], x, used, title.length > 12 ? 126 : 98, "top"),
+      row.labels.forEach(([title, , score], j) =>
+        place(
+          el.children[j],
+          x,
+          used,
+          score ? 130 : title.length > 12 ? 126 : 98,
+          "top",
+        ),
       );
       place(el.lastChild, x, times, 94, "bottom");
     }

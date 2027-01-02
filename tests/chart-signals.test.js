@@ -81,3 +81,42 @@ test("Bộ lọc theo nguồn, trùng thời gian giữ từng khung PUMP", () =
     );
   }
 });
+
+test("Tag PUMP riêng từng khung và từng lần báo, không gắn sang Basis Pump", (t) => {
+  const db = new DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(schema.basis + schema.price + schema.obHits);
+  const now = 1800000000000,
+    s = "ICNTUSDT";
+  const insert = db.prepare("INSERT INTO price_hits VALUES(?,?,?,?)");
+  function record(at, frame, values) {
+    insert.run(
+      at,
+      frame,
+      s,
+      JSON.stringify({
+        ratios: values.map((long) => ({ long, short: 100 - long })),
+      }),
+    );
+  }
+  record(now, "1h", [61, 63, 67]);
+  record(now, "4h", [37, 36, 51]);
+  record(now - 3600000, "1h", [50, 54, 31]);
+  record(now - 7200000, "1h", [64, 57, 60]);
+  db.prepare("INSERT INTO basis_hits VALUES('pump',?,?,?,?)").run(
+    now,
+    s,
+    "{}",
+    "[]",
+  );
+  const rows = chartSignals(db, s, now);
+  const groups = groupSignals(rows, { price: true, pump: true });
+  const score = (i, label) =>
+    groups[i].labels.find(([name]) => name === label)[2];
+  assert.deepEqual(score(0, "PUMP 1H"), { side: "long", count: 3 });
+  assert.deepEqual(score(0, "PUMP 4H"), { side: "short", count: 2 });
+  assert.equal(score(0, "Basis Pump 15m"), undefined);
+  assert.deepEqual(score(1, "PUMP 1H"), { side: "short", count: 1 });
+  assert.equal(score(2, "PUMP 1H"), undefined);
+  assert.equal(groupSignals(rows, { pump: true })[0].labels.length, 1);
+});

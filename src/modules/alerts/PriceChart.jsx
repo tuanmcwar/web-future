@@ -213,16 +213,18 @@ export function useSignals(hit, live, defaults) {
     [failed, fail] = useState(false),
     [attempt, retry] = useState(0);
   useEffect(() => {
-    if (!live || hit.plain) return;
+    if (hit.plain || (!live && hit.kind !== "price")) return;
+    const query = new URLSearchParams({ s: hit.s });
+    if (!live || filters.price) query.set("pump", "1");
+    if (!live) query.set("at", String(hit.t));
     let timer, controller;
     async function load() {
       controller?.abort();
       const task = (controller = new AbortController());
       try {
-        const response = await fetch(
-          "/chart-signals?" + new URLSearchParams({ s: hit.s }),
-          { signal: task.signal },
-        );
+        const response = await fetch("/chart-signals?" + query, {
+          signal: task.signal,
+        });
         if (!response.ok) throw Error();
         const next = await response.json();
         if (!task.signal.aborted) {
@@ -231,6 +233,8 @@ export function useSignals(hit, live, defaults) {
         }
       } catch {
         if (!task.signal.aborted) fail(true);
+      } finally {
+        if (controller === task) controller = null;
       }
     }
     function refresh() {
@@ -240,22 +244,50 @@ export function useSignals(hit, live, defaults) {
     function visible() {
       if (!document.hidden) refresh();
     }
+    function updatePump({ detail }) {
+      if (detail.s !== hit.s || (!live && detail.t !== hit.t)) return;
+      setRows(
+        (old) =>
+          old?.map((row) =>
+            row.kind === "price" &&
+            row.frame === detail.frame &&
+            row.t === detail.t
+              ? { ...row, ratios: detail.ratios }
+              : row,
+          ) ?? old,
+      );
+      if (controller) refresh();
+    }
     load();
+    window.addEventListener("pump-ratios", updatePump);
     window.addEventListener("alert-change", refresh);
     window.addEventListener("online", refresh);
     document.addEventListener("visibilitychange", visible);
     return () => {
       controller?.abort();
       clearTimeout(timer);
+      window.removeEventListener("pump-ratios", updatePump);
       window.removeEventListener("alert-change", refresh);
       window.removeEventListener("online", refresh);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [live, hit.s, attempt, hit.plain]);
+  }, [live, hit.s, attempt, hit.plain, hit.kind, hit.t, filters.price]);
   const groups = useMemo(() => {
     const list = live
       ? groupSignals(rows ?? (hit.t ? [hit] : []), filters)
-      : groupSignals([hit], { [hit.kind]: true });
+      : groupSignals(
+          [
+            hit.kind === "price"
+              ? (rows?.find(
+                  (r) =>
+                    r.kind === "price" &&
+                    r.frame === hit.frame &&
+                    r.t === hit.t,
+                ) ?? hit)
+              : hit,
+          ],
+          { [hit.kind]: true },
+        );
     if (hit.kind === "depth") {
       const label = ["Order Book 15m", "#ffc565"];
       const same = list.find((row) => row.t === hit.t);
